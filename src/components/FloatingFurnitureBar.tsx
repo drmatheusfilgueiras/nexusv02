@@ -97,13 +97,13 @@ export function FloatingFurnitureBar({
             </p>
             <p className="truncate text-[9px] text-[#F4F1EA]/50">
               {cat.width}×{cat.depth}
-              {cat.interactiveType ? ' · Interativo' : ''}
+              {' · Interativo'}
             </p>
           </div>
 
           <div className="h-5 w-px bg-[#F4F1EA]/12" />
 
-          {cat.interactiveType && (
+          {!cat.sittable && !cat.isRug && (
             <button
               type="button"
               onClick={() => onInteract(furniture)}

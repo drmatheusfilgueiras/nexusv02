@@ -1,0 +1,44 @@
+import type { FurnitureCatalogItem } from '../types/nexus';
+import type { IntegrationId, ModuleId, RecordKind } from './store';
+
+export const MODULES:Record<ModuleId,{title:string;subtitle:string;icon:string}>={
+  os:{title:'NEXUS OS',subtitle:'Aplicativos e área de trabalho',icon:'▦'},core:{title:'ORIGO_CORE',subtitle:'Central de configurações',icon:'✳'},map:{title:'Planta do campus',subtitle:'Ambientes e destinos',icon:'◈'},
+  planning:{title:'Planejamento',subtitle:'Projetos, metas e tarefas',icon:'▥'},calendar:{title:'Calendário',subtitle:'Agenda local',icon:'▣'},library:{title:'Biblioteca',subtitle:'Livros, artigos e documentos',icon:'▤'},
+  trajectory:{title:'Trajetória',subtitle:'Linha do tempo pessoal e científica',icon:'◎'},memories:{title:'Cápsula do Tempo',subtitle:'Memórias e reflexões privadas',icon:'◉'},lab:{title:'Laboratório',subtitle:'Experimentos e protocolos',icon:'⚗'},
+  printer:{title:'Impressora 3D ORIGO',subtitle:'Registro experimental; sem controle físico',icon:'▧'},microscope:{title:'Microscópio Digital',subtitle:'Imagens e amostras; ajustes demonstrativos',icon:'◉'},
+  telescope:{title:'Telescópio Serrano',subtitle:'Planejamento de observações',icon:'✦'},cinema:{title:'Cinema',subtitle:'Player de fontes autorizadas',icon:'▶'},audio:{title:'Vitrola',subtitle:'Áudio contínuo no campus',icon:'♫'},
+  origo:{title:'ORIGO 3D',subtitle:'Biblioteca odontológica do site',icon:'◇'},viewer:{title:'Visualizador 3D',subtitle:'Ferramenta do site dentro do NEXUS',icon:'⬡'},storage:{title:'Compartimentos',subtitle:'Documentos, links e notas',icon:'▤'},
+  lights:{title:'Iluminação',subtitle:'Cenas e preferências',icon:'☼'},object:{title:'Objeto do NEXUS',subtitle:'Configuração e recursos',icon:'◻'},resources:{title:'Acervo de recursos',subtitle:'Arquivos e referências locais',icon:'▤'},app:{title:'Aplicativo',subtitle:'Ferramenta configurada',icon:'◻'},
+};
+export type Field={key:string;label:string;type?:'text'|'date'|'datetime-local'|'textarea'|'url'|'number'|'select';options?:string[];placeholder?:string};
+export type RecordSchema={kind:RecordKind;title:string;add:string;fields:Field[];file?:boolean};
+const title=(label='Título'):Field=>({key:'title',label});
+const notes:Field={key:'notes',label:'Anotações',type:'textarea'};
+const category:Field={key:'category',label:'Categoria'};
+const url:Field={key:'url',label:'URL HTTPS',type:'url'};
+export const SCHEMAS:Partial<Record<ModuleId,RecordSchema>>={
+  planning:{kind:'project',title:'Projetos, metas e tarefas',add:'Novo registro',fields:[title(),{key:'recordType',label:'Tipo',type:'select',options:['Projeto','Meta','Tarefa','Nota']},{key:'period',label:'Horizonte',type:'select',options:['Diário','Semanal','Mensal','Estratégico']},{key:'priority',label:'Prioridade',type:'select',options:['Baixa','Média','Alta']},{key:'status',label:'Status',type:'select',options:['A fazer','Em andamento','Concluído']},{key:'due',label:'Prazo',type:'date'},notes]},
+  calendar:{kind:'event',title:'Eventos locais',add:'Novo evento',fields:[title('Evento'),{key:'start',label:'Início',type:'datetime-local'},{key:'end',label:'Fim',type:'datetime-local'},category,{key:'location',label:'Local'},notes]},
+  library:{kind:'book',title:'Biblioteca pessoal e científica',add:'Adicionar referência',fields:[title(),{key:'author',label:'Autor'}, {key:'year',label:'Ano',type:'number'},{key:'doi',label:'DOI'},{key:'isbn',label:'ISBN'},category,{key:'tags',label:'Tags'}, {key:'readingStatus',label:'Leitura',type:'select',options:['Para ler','Lendo','Concluído']},{key:'lastPage',label:'Última página',type:'number'},url,notes],file:true},
+  trajectory:{kind:'milestone',title:'Linha do tempo',add:'Novo marco',fields:[title('Marco'),{key:'date',label:'Data',type:'date'},category,{key:'reference',label:'Lattes, ORCID ou referência HTTPS',type:'url'},notes],file:true},
+  memories:{kind:'memory',title:'Memórias e reflexões',add:'Nova memória',fields:[title(),{key:'date',label:'Data',type:'date'},category,{key:'album',label:'Álbum'},notes],file:true},
+  lab:{kind:'experiment',title:'Experimentos e protocolos',add:'Novo experimento',fields:[title('Projeto ou experimento'),{key:'date',label:'Data',type:'date'}, {key:'materials',label:'Materiais',type:'textarea'}, {key:'protocol',label:'Protocolo',type:'textarea'}, {key:'result',label:'Observações e resultados',type:'textarea'},notes],file:true},
+  printer:{kind:'print',title:'Registros de impressão 3D',add:'Novo registro',fields:[title('Projeto e modelo'),{key:'printer',label:'Impressora'}, {key:'technology',label:'Tecnologia'}, {key:'resin',label:'Resina'}, {key:'layer',label:'Camada (µm)',type:'select',options:['25','50','100']},{key:'exposure',label:'Exposição (s)',type:'number'},{key:'printTime',label:'Tempo de impressão'}, {key:'stages',label:'Etapas',type:'textarea'}, {key:'postCure',label:'Pós-cura (UV 405 nm quando aplicável)'},{key:'result',label:'Resultados',type:'textarea'},notes],file:true},
+  microscope:{kind:'sample',title:'Amostras e imagens',add:'Nova amostra',fields:[title('Amostra'),{key:'group',label:'Grupo experimental'}, {key:'method',label:'Modalidade',type:'select',options:['Óptica','MEV','Outra']},{key:'magnification',label:'Ampliação óptica informada',type:'select',options:['40×','100×','400×','Outra']},{key:'calibration',label:'Calibração (µm/pixel)',type:'number'},notes],file:true},
+  telescope:{kind:'observation',title:'Observações astronômicas',add:'Nova observação',fields:[title('Objeto celeste'),{key:'date',label:'Data e hora',type:'datetime-local'}, {key:'location',label:'Localização'}, {key:'coordinates',label:'Coordenadas'}, {key:'constellation',label:'Constelação'}, {key:'source',label:'Fonte ou mapa HTTPS',type:'url'}, {key:'observationType',label:'Origem',type:'select',options:['Observação real','Imagem de referência','Simulação']},notes],file:true},
+  cinema:{kind:'media',title:'Vídeos e playlists',add:'Adicionar vídeo',fields:[title(),{key:'url',label:'Arquivo MP4/WebM ou link YouTube HTTPS',type:'url'},category,notes],file:true},
+  audio:{kind:'audio',title:'Rádios, podcasts e arquivos',add:'Adicionar áudio',fields:[title(),{key:'url',label:'Stream ou arquivo de áudio HTTPS',type:'url'},category,notes],file:true},
+  storage:{kind:'document',title:'Documentos e links',add:'Guardar recurso',fields:[title(),category,url,notes],file:true},
+  resources:{kind:'document',title:'Acervo de recursos',add:'Cadastrar recurso',fields:[title(),category,url,notes],file:true},
+};
+export const INTEGRATIONS:Record<IntegrationId,{name:string;requires:string;how:string}>={
+  googleCalendar:{name:'Google Calendar',requires:'OAuth com escopo de leitura e seleção de calendários',how:'Configure um backend seguro para OAuth. O calendário local já funciona sem conexão.'},
+  googleDrive:{name:'Google Drive',requires:'OAuth e escopos mínimos de arquivos',how:'Configure OAuth em backend seguro; não insira tokens nesta interface.'},
+  notion:{name:'Notion',requires:'Integração oficial e autorização de páginas/bancos',how:'Informe links públicos como referência. A sincronização requer backend seguro.'},
+  origo:{name:'ORIGO 3D',requires:'Site na mesma origem',how:'A incorporação interna do ORIGO utiliza /origo. Não requer conta NEXUS.'},
+  astronomy:{name:'Serviço astronômico',requires:'Fonte pública incorporável ou API com configuração de servidor',how:'Registre a fonte; nenhum motor astronômico é simulado.'},
+  audio:{name:'Áudio',requires:'URL de stream autorizada e compatível com o navegador',how:'Cadastre a fonte na Vitrola e teste a reprodução.'},
+  video:{name:'Vídeo',requires:'MP4/WebM autorizado ou vídeo YouTube incorporável',how:'Cadastre a fonte no Cinema e teste a reprodução.'},
+  scientific:{name:'Ferramentas científicas',requires:'Fonte pública ou integração oficial',how:'Cadastre a fonte; acesso restrito exige integração segura.'},
+};
+export function moduleForFurniture(item:FurnitureCatalogItem):ModuleId{const id=item.id;if(id==='wardrobe_cabinet')return 'object';if(id==='secret_arcade')return 'core';if(id==='secret_vinyl')return 'audio';if(id==='pixel_cat')return 'object';if(id==='origo_vitrine')return 'origo';if(id==='showroom_pedestal')return 'viewer';if(id==='lab_bench')return 'lab';if(id==='light_switch')return 'lights';switch(item.interactiveType){case 'computer':return 'os';case 'planning':case 'meeting':return 'planning';case 'events':return 'calendar';case 'bookshelf':case 'secret_bookshelf':return 'library';case 'trajectory':return 'trajectory';case 'capsule':return 'memories';case 'printer3d':return 'printer';case 'microscope':return 'microscope';case 'telescope':return 'telescope';case 'tv':return 'cinema';case 'vinyl':return 'audio';case 'storage':return 'storage';case 'origo':return 'origo';case 'totem':return 'map';case 'light_switch':return 'lights';default:return 'object';}}

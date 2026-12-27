@@ -23,6 +23,9 @@ import {
   ZONE_ORDER,
 } from './data/campusFloorplan';
 import { CATALOG_MAP } from './data/catalog';
+import { NexusWorkspaces, type WorkspaceRequest } from './phase2/NexusWorkspaces';
+import { moduleForFurniture } from './phase2/schema';
+import { objectConfig } from './phase2/store';
 import { DEFAULT_COLLECTIONS, DEFAULT_USER_PROFILE } from './data/defaults';
 import { canPlaceFurnitureAt } from './engine/campusNav';
 import {
@@ -300,6 +303,10 @@ function NexusCampusApp() {
 
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [activeModal, setActiveModal] = useState<ActiveModal | null>(null);
+  const [workspaceRequest, setWorkspaceRequest] = useState<WorkspaceRequest | null>(null);
+  const openWorkspace = useCallback((module: WorkspaceRequest['module'], objectId?: string, title?: string) => {
+    setWorkspaceRequest({ module, objectId, title, seq: Date.now() + Math.random() });
+  }, []);
   const [externalChat, setExternalChat] = useState<{
     text: string;
     seq: number;
@@ -653,8 +660,19 @@ function NexusCampusApp() {
   const handleInteractFurniture = useCallback(
     (placed: PlacedFurniture) => {
       const cat = CATALOG_MAP[placed.catalogId];
-      if (!cat?.interactiveType) return;
+      if (!cat) return;
       const placedZone = getZoneAtTile(placed.x, placed.y);
+
+      if (placed.catalogId === 'wardrobe_cabinet') {
+        setActiveModal({ type: 'avatar' });
+        return;
+      }
+
+      if (!['secret_bookshelf', 'pet', 'coffee', 'toggle_state', 'light_switch'].includes(cat.interactiveType || '')) {
+        const config = objectConfig(placed.id);
+        openWorkspace(config?.action && config.action !== 'object' ? config.action : moduleForFurniture(cat), placed.id, config?.name || placed.label || cat.name);
+        return;
+      }
 
       switch (cat.interactiveType) {
         case 'totem':
@@ -732,6 +750,7 @@ function NexusCampusApp() {
           break;
         case 'light_switch':
           handleToggleLights();
+          openWorkspace('lights', placed.id, placed.label || cat.name);
           showToast(
             lightsOn
               ? 'Luminárias reduzidas no campus'
@@ -778,6 +797,7 @@ function NexusCampusApp() {
       handleToggleLights,
       lightsOn,
       showToast,
+      openWorkspace,
     ]
   );
 
@@ -1236,6 +1256,7 @@ function NexusCampusApp() {
       )}
 
       {/* Modals */}
+      <NexusWorkspaces request={workspaceRequest} furniture={campusFurniture} />
       {activeModal?.type === 'avatar' && (
         <AvatarEditorModal
           name={profile.avatarName}

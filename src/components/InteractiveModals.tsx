@@ -2065,14 +2065,7 @@ function InteractiveModalsBody({
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={onGoogleLogin}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#6B8074] px-4 py-2 text-xs font-semibold text-[#F4F1EA] hover:bg-[#586C61]"
-                    >
-                      <Cloud className="h-3.5 w-3.5" />
-                      Conectar conta Google
-                    </button>
+                    <p className="text-xs text-[#4F6358]">O NEXUS funciona sem conta. Configure serviços externos no ORIGO_CORE.</p>
                   )}
                 </div>
               </div>

@@ -399,17 +399,7 @@ export function FloatingHud({
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onGoogleLogin();
-                        setSyncMenuOpen(false);
-                      }}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#6B8074] py-2 text-xs font-semibold text-[#F4F1EA] hover:bg-[#586C61]"
-                    >
-                      <Cloud className="h-3.5 w-3.5" />
-                      Conectar Google
-                    </button>
+                    <p className="text-[11px] text-[#F4F1EA]/65">O NEXUS funciona sem conta. Integrações externas são configuradas no ORIGO_CORE.</p>
                   )}
                 </div>
               </div>

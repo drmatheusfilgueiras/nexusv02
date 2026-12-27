@@ -1648,9 +1648,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
                 ? 'Clique para editar'
                 : cat.sittable
                   ? 'Sentar'
-                  : cat.interactiveType
-                    ? 'Interagir'
-                    : '',
+                  : 'Interagir',
               pointerClientX,
               pointerClientY
             );
@@ -1880,14 +1878,14 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
                       p.facingAngle = directionToYaw(entry.item.rotation);
                       soundEngine.playClick();
                     }
-                  } else if (cat.interactiveType) {
+                  } else {
                     p.facingAngle = vectorToFacing8Angle(fcx - p.renderX, fcz - p.renderY);
                     propsRef.current.onInteractFurniture(entry.item);
                   }
                 } else {
                   p.path = path;
                   p.sittingOnId = null;
-                  p.pendingInteraction = cat.interactiveType
+                  p.pendingInteraction = !cat.sittable
                     ? {
                         furnitureId: entry.item.id,
                         catalogId: entry.item.catalogId,
@@ -1897,7 +1895,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
                   soundEngine.playClick();
                 }
                 return;
-              } else if (cat.interactiveType) {
+              } else if (!cat.sittable) {
                 p.facingAngle = vectorToFacing8Angle(fcx - p.renderX, fcz - p.renderY);
                 propsRef.current.onInteractFurniture(entry.item);
                 return;
