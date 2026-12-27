@@ -28,4 +28,4 @@
 
 - `npm run lint` e `npm run build` passam no repositório NEXUS.
 - Teste local no navegador: notebook abriu NEXUS OS, planejamento salvou registro, ORIGO_CORE abriu em janela paralela e `/nexus` permaneceu inalterada.
-- Publicação e verificação do site de produção: ver registro de implantação no repositório do website.
+- Publicado no website pelo commit `f8eb5e8`; em produção, `/nexus`, o bundle final, `/origo/` e `/visualizador3d/` responderam 200. No navegador, ORIGO e Visualizador 3D abriram dentro de janelas NEXUS, mantendo a rota `/nexus`.
