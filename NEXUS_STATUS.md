@@ -87,7 +87,7 @@
 
 - Código fonte: `drmatheusfilgueiras/nexusv02`.
 - Site: `matheusfilgueiras.com/nexus`.
-- Situação: publicação em andamento.
+- Situação: código publicado no `main` do repositório NEXUS; bundle atualizado no `main` do site.
 
 ---
 
@@ -110,3 +110,10 @@
 - A reprodução de links diretos depende de formato, CORS e disponibilidade da fonte. YouTube só pode ser incorporado como vídeo visível.
 - O campo do telescópio e as etapas da impressora são apresentações interativas, sem dados astronômicos nem controle de hardware em tempo real.
 - Os controles e dados locais da Fase 2 ainda não se sincronizam entre navegadores.
+
+## Publicação e verificação desta revisão
+
+- Fonte NEXUS: commits `1aac008` e `7bb81b1` no `main`.
+- Site: commit `ac5d5a0` no `main`; Hostinger confirmou a implantação concluída desse commit.
+- A rota pública `/nexus/` carregou o bundle `index-kL55zPA3.js` e o estilo `index-D_ji_KzW.css`. A visualização 3D foi conferida no navegador.
+- `npm run lint` e `npm run build` passaram no NEXUS. No site, Vite e pré-renderização passaram; os três scripts de restauração de assets ORIGO concluíram com sucesso após usar o extrator correto do Windows.
