@@ -662,6 +662,12 @@ function NexusCampusApp() {
       const cat = CATALOG_MAP[placed.catalogId];
       if (!cat) return;
       const placedZone = getZoneAtTile(placed.x, placed.y);
+      const config = objectConfig(placed.id);
+
+      if (config?.action && config.action !== 'object') {
+        openWorkspace(config.action, placed.id, config.name || placed.label || cat.name);
+        return;
+      }
 
       if (placed.catalogId === 'wardrobe_cabinet') {
         setActiveModal({ type: 'avatar' });
@@ -669,8 +675,7 @@ function NexusCampusApp() {
       }
 
       if (!['secret_bookshelf', 'pet', 'coffee', 'toggle_state', 'light_switch'].includes(cat.interactiveType || '')) {
-        const config = objectConfig(placed.id);
-        openWorkspace(config?.action && config.action !== 'object' ? config.action : moduleForFurniture(cat), placed.id, config?.name || placed.label || cat.name);
+        openWorkspace(moduleForFurniture(cat), placed.id, config?.name || placed.label || cat.name);
         return;
       }
 
