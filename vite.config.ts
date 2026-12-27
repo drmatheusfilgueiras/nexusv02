@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/nexus/',
     plugins: [
       react(),
       tailwindcss(),
@@ -25,6 +26,9 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // The previous 3D app's research assets remain in source control but
+          // are not used by the pixel client or published with this build.
+          fs.rmSync(path.resolve(distDir, 'assets/aistudio'), {recursive: true, force: true});
         },
       },
     ],
