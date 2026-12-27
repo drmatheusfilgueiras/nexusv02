@@ -21,6 +21,7 @@ import type {
   ShelfCollectionId,
 } from '../types/nexus';
 import { soundEngine } from '../utils/sound';
+import { setSiteItem } from '../siteSync';
 
 const CUSTOM_BOOKS_KEY = 'nexus_custom_books_v1';
 const BOOKMARKS_KEY = 'nexus_book_bookmarks_v1';
@@ -101,7 +102,7 @@ function loadCustomBooks(): BookItem[] {
 
 function saveCustomBooks(books: BookItem[]) {
   try {
-    localStorage.setItem(CUSTOM_BOOKS_KEY, JSON.stringify(books));
+    setSiteItem(CUSTOM_BOOKS_KEY, JSON.stringify(books));
   } catch {
     // Ignore storage quota errors
   }
@@ -119,7 +120,7 @@ function loadBookmarks(): Record<string, number> {
 
 function saveBookmarks(map: Record<string, number>) {
   try {
-    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(map));
+    setSiteItem(BOOKMARKS_KEY, JSON.stringify(map));
   } catch {
     // Ignore storage quota errors
   }

@@ -25,6 +25,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { ActiveModal, CollectionItem, ZoneId } from '../types/nexus';
 import { soundEngine } from '../utils/sound';
+import { setSiteItem } from '../siteSync';
 
 const COMPUTER_NOTES_KEY = 'nexus_desktop_notes_v1';
 const MICROSCOPE_NOTES_KEY = 'nexus_microscope_notes_v1';
@@ -74,7 +75,7 @@ export function ComputerWorkspace({
   const handleNoteChange = (val: string) => {
     setNoteText(val);
     try {
-      localStorage.setItem(COMPUTER_NOTES_KEY, val);
+      setSiteItem(COMPUTER_NOTES_KEY, val);
     } catch {
       // Ignore storage quota
     }
@@ -750,7 +751,7 @@ export function MicroscopeWorkspace({ onClose }: { onClose: () => void }) {
                 onChange={(e) => {
                   setNotes(e.target.value);
                   try {
-                    localStorage.setItem(MICROSCOPE_NOTES_KEY, e.target.value);
+                    setSiteItem(MICROSCOPE_NOTES_KEY, e.target.value);
                   } catch {
                     // ignore
                   }

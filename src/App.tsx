@@ -26,6 +26,7 @@ import { CATALOG_MAP } from './data/catalog';
 import { NexusWorkspaces, type WorkspaceRequest } from './phase2/NexusWorkspaces';
 import { moduleForFurniture } from './phase2/schema';
 import { objectConfig } from './phase2/store';
+import { setSiteItem } from './siteSync';
 import { DEFAULT_COLLECTIONS, DEFAULT_USER_PROFILE } from './data/defaults';
 import { canPlaceFurnitureAt } from './engine/campusNav';
 import { EMPTY_SURFACES, type ExpansionSurfaceId, type SurfaceFinishes } from './engine/nexus3d/expansionSurfaces';
@@ -235,7 +236,7 @@ function NexusCampusApp() {
     catch { return {}; }
   });
   useEffect(() => {
-    try { localStorage.setItem(GALLERY_IMAGES_STORAGE_KEY, JSON.stringify(galleryImages)); } catch { /* local storage quota */ }
+    try { setSiteItem(GALLERY_IMAGES_STORAGE_KEY, JSON.stringify(galleryImages)); } catch { /* local storage quota */ }
   }, [galleryImages]);
   const [undoStack, setUndoStack] = useState<PlacedFurniture[][]>([]);
   const [redoStack, setRedoStack] = useState<PlacedFurniture[][]>([]);
@@ -375,7 +376,7 @@ function NexusCampusApp() {
   // Persist avatar tile & secret-inside flag for exact reload restoration
   useEffect(() => {
     try {
-      localStorage.setItem(
+      setSiteItem(
         AVATAR_POS_STORAGE_KEY,
         JSON.stringify({
           x: playerTile.x,
@@ -401,7 +402,7 @@ function NexusCampusApp() {
         settings,
         surfaceFinishes,
       };
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snap));
+      setSiteItem(LOCAL_STORAGE_KEY, JSON.stringify(snap));
     } catch {
       // Ignore storage quota errors
     }

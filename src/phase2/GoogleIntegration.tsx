@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { exportSettings, type NexusData } from './store';
+import { clearSiteCache, flushSiteSync, siteSyncStatus } from '../siteSync';
 
 type Service = 'calendar' | 'drive';
 type GoogleEvent = { id:string; summary?:string; start?:{dateTime?:string;date?:string}; htmlLink?:string };
@@ -16,6 +17,8 @@ async function request<T>(path:string, body?:unknown):Promise<T> {
 export function GoogleIntegration({service,data}:{service:Service;data:NexusData}) {
   const [configured,setConfigured] = useState(false);
   const [connected,setConnected] = useState(false);
+  const [sync,setSync] = useState(siteSyncStatus());
+  const [email,setEmail] = useState('');
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [events,setEvents] = useState<GoogleEvent[]>([]);
@@ -25,13 +28,15 @@ export function GoogleIntegration({service,data}:{service:Service;data:NexusData
   const [end,setEnd] = useState('');
   useEffect(() => {
     let alive=true;
+    const onSync=()=>setSync(siteSyncStatus());
+    window.addEventListener('nexus-site-sync',onSync);
     const outcome=new URLSearchParams(location.search).get('google');
     if (outcome && outcome !== 'connected') setMessage({denied:'Autorização recusada.',state_error:'Sessão de autorização expirada. Tente conectar novamente.',code_error:'O Google não retornou um código de autorização.',token_error:'Falha ao concluir a autorização. Confira as credenciais e o URI de redirecionamento.'}[outcome] || 'Falha na autorização Google.');
-    request<{configured:boolean;connected:boolean}>('status').then(result=>{
+    request<{configured:boolean;connected:boolean;email?:string}>('status').then(result=>{
       if (!alive) return;
-      setConfigured(result.configured); setConnected(result.connected);
+      setConfigured(result.configured); setConnected(result.connected);setEmail(result.email||'');
     }).catch(()=>{if(alive)setMessage('Servidor Google indisponível.');});
-    return ()=>{alive=false;};
+    return ()=>{alive=false;window.removeEventListener('nexus-site-sync',onSync);};
   },[]);
   const run=async(fn:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await fn();}catch(e){setMessage(e instanceof Error?e.message:'Falha na integração.');}finally{setBusy(false);}};
   const load=()=>run(async()=>{
@@ -55,13 +60,15 @@ export function GoogleIntegration({service,data}:{service:Service;data:NexusData
     const list=await request<{files:GoogleFile[]}>('drive/files');setFiles(list.files);
   });
   const disconnect=()=>run(async()=>{
-    await request('disconnect',{});setConnected(false);setEvents([]);setFiles([]);setMessage('Conta desconectada.');
+    await flushSiteSync();
+    if(siteSyncStatus()==='error')throw new Error('Falha ao salvar dados no servidor. Tente novamente antes de desconectar.');
+    await request('disconnect',{});clearSiteCache();setConnected(false);setEvents([]);setFiles([]);location.reload();
   });
   return <div className="nx-google">
     <strong>{service==='calendar'?'Google Calendar':'Google Drive'}</strong>
-    <small>{connected?'Conectado nesta sessão':configured?'Pronto para conectar':'Credenciais pendentes no servidor'}</small>
+    <small>{connected?`Conta ${email||'Google'} · dados ${sync==='synced'?'salvos no servidor':sync==='saving'?'sendo salvos':sync==='error'?'com erro de sincronização':'locais'}`:configured?'Pronto para conectar':'Credenciais pendentes no servidor'}</small>
     {configured&&!connected&&<button className="nx-primary" onClick={()=>location.assign('/api/google/start')}>Conectar conta Google</button>}
-    {connected&&<div className="nx-actions"><button onClick={load} disabled={busy}>{service==='calendar'?'Carregar eventos':'Ver arquivos'}</button><button onClick={disconnect} disabled={busy}>Desconectar</button></div>}
+    {connected&&<div className="nx-actions"><button onClick={load} disabled={busy}>{service==='calendar'?'Carregar eventos':'Ver arquivos'}</button><button onClick={()=>location.assign('/api/google/start')} disabled={busy}>Reconectar conta</button>{sync==='error'&&<button onClick={()=>void flushSiteSync()} disabled={busy}>Tentar salvar novamente</button>}<button onClick={disconnect} disabled={busy||sync==='saving'||sync==='error'}>Desconectar</button></div>}
     {!configured&&<p>Configure o ID e o segredo do cliente OAuth no servidor para ativar esta conexão.</p>}
     {connected&&service==='calendar'&&<>
       <form className="nx-form" onSubmit={create}>
