@@ -1,6 +1,7 @@
 const PREFIX = 'nexus_';
 const API = '/api/google/nexus';
 const ACCOUNT_KEY = 'site_sync_account';
+const PENDING_KEY = 'site_sync_pending';
 let connected = false;
 let status: 'local' | 'synced' | 'saving' | 'error' = 'local';
 let pending: Record<string,string> = {};
@@ -31,6 +32,10 @@ function localKeys():Record<string,string> {
   }
   return keys;
 }
+function dirtyKeys():Record<string,string> {
+  try {const data=JSON.parse(localStorage.getItem(PENDING_KEY)||'{}');return data&&typeof data==='object'?data:{};}
+  catch{return {};}
+}
 async function migrateFiles() {
   if(!('indexedDB' in window))return;
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
@@ -54,6 +59,7 @@ export async function bootstrapSiteSync() {
     if(!auth.connected)return;
     if(!auth.account_id)throw new Error('Identidade Google ausente.');
     const priorAccount=localStorage.getItem(ACCOUNT_KEY);
+    const dirty=priorAccount===auth.account_id?dirtyKeys():{};
     if(priorAccount && priorAccount!==auth.account_id)clearSiteCache();
     const remote=await json<{keys:Record<string,string>}>('/data');
     connected=true;
@@ -65,8 +71,11 @@ export async function bootstrapSiteSync() {
     } else {
       clearSiteCache();
       for(const [key,value] of Object.entries(keys))if(key.startsWith(PREFIX)&&typeof value==='string')localStorage.setItem(key,value);
+      for(const [key,value] of Object.entries(dirty))if(key.startsWith(PREFIX)&&typeof value==='string')localStorage.setItem(key,value);
+      if(Object.keys(dirty).length)await json('/data',{changes:dirty});
     }
     localStorage.setItem(ACCOUNT_KEY,auth.account_id);
+    localStorage.removeItem(PENDING_KEY);
     setStatus('synced');
   } catch(e) {
     connected=false;
@@ -76,12 +85,20 @@ export async function bootstrapSiteSync() {
 }
 export function clearSiteCache() {
   for(const key of Object.keys(localKeys()))localStorage.removeItem(key);
+  localStorage.removeItem(PENDING_KEY);
 }
 async function flush() {
   if(!connected||saving||Object.keys(pending).length===0)return;
   saving=true;setStatus('saving');
   const changes=pending;pending={};
-  try {await json('/data',{changes});setStatus('synced');}
+  try {
+    await json('/data',{changes});
+    const dirty=dirtyKeys();
+    for(const [key,value] of Object.entries(changes))if(dirty[key]===value)delete dirty[key];
+    if(Object.keys(dirty).length)localStorage.setItem(PENDING_KEY,JSON.stringify(dirty));
+    else localStorage.removeItem(PENDING_KEY);
+    setStatus('synced');
+  }
   catch(e){pending={...changes,...pending};setStatus('error');console.error('NEXUS: falha ao salvar dados no servidor',e);}
   finally {saving=false;if(Object.keys(pending).length)timer=window.setTimeout(flush,3000);}
 }
@@ -97,6 +114,7 @@ export function scheduleSiteSync(key:string) {
 }
 export function setSiteItem(key:string,value:string) {
   localStorage.setItem(key,value);
+  if(key.startsWith(PREFIX))localStorage.setItem(PENDING_KEY,JSON.stringify({...dirtyKeys(),[key]:value}));
   scheduleSiteSync(key);
 }
 export async function uploadSiteFile(file:Blob,id?:string) {
