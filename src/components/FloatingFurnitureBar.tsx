@@ -19,6 +19,7 @@ interface FloatingFurnitureBarProps {
   anchor: ScreenAnchor | null;
   builderMode: boolean;
   onInteract: (f: PlacedFurniture) => void;
+  onConfigure: () => void;
   onEnterBuilder: () => void;
   onMove: () => void;
   onRotate: () => void;
@@ -39,6 +40,7 @@ export function FloatingFurnitureBar({
   anchor,
   builderMode,
   onInteract,
+  onConfigure,
   onEnterBuilder,
   onMove,
   onRotate,
@@ -130,6 +132,7 @@ export function FloatingFurnitureBar({
               Abrir
             </button>
           )}
+          <button type="button" onClick={onConfigure} title="Configurar ação do objeto" className="rounded-lg px-2 py-1.5 text-[11px] text-[#F4F1EA]/80 hover:bg-[#F4F1EA]/12">Editar ação</button>
 
           {builderMode ? (
             <>

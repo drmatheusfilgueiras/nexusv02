@@ -29,3 +29,84 @@
 - `npm run lint` e `npm run build` passam no repositório NEXUS.
 - Teste local no navegador: notebook abriu NEXUS OS, planejamento salvou registro, ORIGO_CORE abriu em janela paralela e `/nexus` permaneceu inalterada.
 - Publicado no website pelo commit `f8eb5e8`; em produção, `/nexus`, o bundle final, `/origo/` e `/visualizador3d/` responderam 200. No navegador, ORIGO e Visualizador 3D abriram dentro de janelas NEXUS, mantendo a rota `/nexus`.
+
+---
+
+# NEXUS — estado da Expansion Vol. 01
+
+## Lote 00 — infraestrutura compartilhada
+
+- Catálogo com 30 IDs únicos (`NX01-01` a `NX01-30`) e filtros por coleção.
+- Paleta central de madeira, metal, tecido, pedra e vidro em `expansionFactory.ts`.
+- Modelos procedurais usados tanto no campus quanto nas miniaturas 3D. Miniaturas visíveis carregadas sob demanda.
+- Configuração de material por parte salva junto com cada peça; imagens da galeria ficam somente no armazenamento local.
+
+## Lote 01 — Architecture (4)
+
+- `NX01-01` Janela Panorâmica; `NX01-02` Janela em Arco; `NX01-03` Divisória Ripada; `NX01-04` Porta de Vidro.
+- Janelas e porta substituem apenas o módulo de parede selecionado. Não há parede opaca atrás do vidro.
+- Segmentos com decoração existente não aceitam abertura. A porta alterna estado e colisão de passagem.
+
+## Lote 02 — Surfaces (8)
+
+- `NX01-05` Piso Carvalho; `06` Espinha de Peixe; `07` Travertino; `08` Cimento Queimado; `09` Papel Botânico; `10` Boiserie; `11` Painel Ripado; `12` Pintura.
+- Aplicação no ambiente ou em piso/trecho selecionado, substituição de acabamento, cor e restauração do acabamento original.
+- Texturas procedurais repetíveis e relevo modular da boiserie; dados de acabamento salvos localmente.
+
+## Lote 03 — Lab (7)
+
+- `NX01-13` Impressora LCD; `14` Impressora FDM; `15` Wash & Cure; `16` Scanner Dental; `17` Fresadora CAD/CAM; `18` Microscópio Eletrônico; `19` Expositor Anatômico.
+- Impressoras, microscópio e ORIGO usam os módulos internos já existentes. Wash & Cure possui estados desligado, lavagem e cura.
+
+## Lote 04 — Botanical (5)
+
+- `NX01-20` Costela-de-adão; `21` Oliveira; `22` Bonsai; `23` Jiboia Suspensa; `24` Terrário.
+- Vasos com acabamentos independentes; jiboia suspensa no teto; bonsai e terrário podem ficar em bancadas.
+
+## Lote 05 — Signature (6)
+
+- `NX01-25` Luminária de Banqueiro; `26` Poltrona Lounge; `27` Estação de Espresso; `28` Globo Terrestre; `29` Galeria Fotográfica; `30` Cama do Gatinho.
+- Luminária tem liga/desliga, cor e intensidade; poltrona usa o sistema de sentar; espresso, memórias e mascote usam interações internas; globo gira ao ser ativado.
+- Imagem própria da galeria é reduzida a 320 px e armazenada apenas neste navegador.
+
+## Verificação
+
+- TypeScript (`npm run lint`) e Vite (`npm run build`) passaram.
+- Inspeção visual na engine: cenário original preservado, miniaturas das cinco coleções, aplicação do piso de carvalho e permanência após recarga, porta no trecho de vidro do laboratório e alternância do estado aberto.
+- Teste de catálogo: 30 IDs distintos, coleções 4/8/7/5/6. Teste da colisão da porta: bloqueada fechada, livre aberta.
+
+## Limitações e pendências
+
+- O apoio para pés pode ser deslocado em relação à poltrona pelo Construtor, mas ainda não é selecionável nem colide como peça separada.
+- A galeria aplica uma imagem local às três molduras do módulo; ainda não há seleção de imagem por moldura, e a imagem não acompanha uma peça guardada no inventário.
+- O expositor usa modelos anatômicos simplificados. Os modelos científicos ORIGO originais não foram incorporados.
+- As plantas oferecem acabamentos de vaso, sem variantes de tamanho.
+- A inspeção visual ocorreu em amostras e miniaturas das coleções; não houve montagem individual de todos os 30 produtos no campus.
+
+## Publicação
+
+- Código fonte: `drmatheusfilgueiras/nexusv02`.
+- Site: `matheusfilgueiras.com/nexus`.
+- Situação: publicação em andamento.
+
+---
+
+# Revisão das interações do campus
+
+- Mesa e quadro de planejamento: quadro Kanban com cartões arrastáveis e avanço de status.
+- Calendário: visualização mensal/semanal diretamente na experiência; trajetória e cápsula: linhas do tempo com abertura de conteúdo.
+- Telescópio: campo estrelado ilustrativo com foco e zoom; observações cadastradas informam coordenadas e podem ser guardadas na cápsula. Não é um mapa astronômico em tempo real.
+- Microscópio: palco de amostra com imagem local, zoom e contraste. A escala depende da calibração cadastrada.
+- Cinema e vitrola: seleção visual de mídia e reprodução de arquivos locais ou links HTTPS diretos no player do NEXUS. Links YouTube abrem no player incorporado visível; não há extração ou reprodução oculta de áudio de vídeo.
+- Laboratório, impressora e biblioteca: caderno de protocolo por etapas, simulação visual das etapas de impressão e progresso de leitura. São simulações locais, sem controle físico de equipamento.
+- Display Studio e outros objetos configuráveis: botão separado para editar a ação. O clique direto abre conteúdo configurado; páginas do mesmo site, mídia HTTPS e YouTube incorporável usam a janela NEXUS.
+- Totem e recepção: abrem a planta arquitetônica já existente, com visão 2D/axonômétrica, posições e navegação.
+- Espelho d’água: peixes animados ao interagir. Mesa digitalizadora: objeto na superfície, linha de varredura e projeção holográfica.
+- Café: xícara 3D na mão do avatar por seis ciclos de gole, com desaparecimento depois de 14 segundos.
+- NPCs: maior permanência entre trajetos, fala ambiente com intervalo global de pelo menos 20 segundos, e conversas pessoais em rotação por personagem.
+
+## Limites desta revisão
+
+- A reprodução de links diretos depende de formato, CORS e disponibilidade da fonte. YouTube só pode ser incorporado como vídeo visível.
+- O campo do telescópio e as etapas da impressora são apresentações interativas, sem dados astronômicos nem controle de hardware em tempo real.
+- Os controles e dados locais da Fase 2 ainda não se sincronizam entre navegadores.

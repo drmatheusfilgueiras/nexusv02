@@ -659,8 +659,25 @@ export function createFurnitureMesh(
       // Stepping stone + lotus
       group.add(cyl(0.18, 0.2, 0.05, 8, mat('#8D9992', 0.8), -0.4, 0.19, 0.3));
       group.add(cyl(0.16, 0.16, 0.02, 10, mat('#5C8758', 0.8), 0.35, 0.2, -0.25));
+      const fish = Array.from({length: 4}, (_, i) => {
+        const body = new THREE.Group();
+        body.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), mat(i % 2 ? '#E4B76C' : '#EAD7B0', 0.45)));
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 3), mat('#C88F61', 0.5));
+        tail.rotation.z = Math.PI / 2;
+        tail.position.x = -0.1;
+        body.add(tail);
+        body.visible = Boolean(toggled);
+        group.add(body);
+        return body;
+      });
       animate = (t) => {
         water.position.y = 0.17 + Math.sin(t * 1.8) * 0.008;
+        fish.forEach((body, i) => {
+          const phase = t * (0.7 + i * 0.08) + i * Math.PI / 2;
+          body.position.set(Math.cos(phase) * (0.3 + i * 0.1), 0.23 + Math.pow(Math.max(0, Math.sin(t * 1.2 + i * 2)), 12) * 0.22, Math.sin(phase) * (0.25 + i * 0.09));
+          body.rotation.y = -phase;
+          body.rotation.z = Math.sin(t * 5 + i) * 0.12;
+        });
       };
       break;
     }
@@ -736,6 +753,17 @@ export function createFurnitureMesh(
       const stylus = cyl(0.01, 0.008, 0.24, 6, brushedSteel, -0.16, 0.035, 0.02);
       stylus.rotation.x = Math.PI / 2;
       group.add(stylus);
+      if (toggled) {
+        const scan = box(0.31, 0.008, 0.24, mat('#78D8D1', 0.3, 0.1, {emissive:'#52DCD5',emissiveIntensity:1.3}), 0.03, 0.05, 0, false);
+        const specimen = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 0), mat('#B9B6AC', 0.7));
+        specimen.position.set(0.03, 0.09, 0);
+        group.add(specimen);
+        const hologram = new THREE.Group();
+        hologram.position.set(0.4, 0.15, -0.1);
+        hologram.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), new THREE.MeshStandardMaterial({color:'#80E6DE',emissive:'#39BDBA',emissiveIntensity:1.2,transparent:true,opacity:0.55,wireframe:true})));
+        group.add(scan, hologram);
+        animate = t => {scan.position.z = Math.sin(t * 4) * 0.1; hologram.rotation.y = t * 0.8; hologram.position.y = 0.19 + Math.sin(t * 2) * 0.035;};
+      }
       break;
     }
 

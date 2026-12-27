@@ -17,6 +17,7 @@ export interface AvatarRig {
   rightShin: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
+  coffeeCup: THREE.Group;
   shadow: THREE.Mesh;
   hitBox: THREE.Mesh;
   faceMat: THREE.MeshLambertMaterial;
@@ -580,6 +581,22 @@ export function createAvatarRig(
   const rightArm = buildArm(-0.245, false);
   const leftArm = buildArm(0.245, true);
   bodyGroup.add(rightArm, leftArm);
+  const coffeeCup = new THREE.Group();
+  coffeeCup.position.set(0, -0.39, 0.12);
+  const cupMat = new THREE.MeshLambertMaterial({color:'#F5F0E5'});
+  const espressoMat = new THREE.MeshLambertMaterial({color:'#543626'});
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.12, 10, 1, true), cupMat);
+  cup.position.y = 0.06;
+  coffeeCup.add(cup);
+  const coffeeSurface = new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), espressoMat);
+  coffeeSurface.rotation.x = -Math.PI / 2;
+  coffeeSurface.position.y = 0.118;
+  coffeeCup.add(coffeeSurface);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 5, 10, Math.PI * 1.5), cupMat);
+  handle.position.set(0.065, 0.07, 0);
+  coffeeCup.add(handle);
+  coffeeCup.visible = false;
+  rightArm.add(coffeeCup);
 
   // Badge accessory
   if (config.accessory === 'badge') {
@@ -797,6 +814,7 @@ export function createAvatarRig(
     rightShin,
     leftArm,
     rightArm,
+    coffeeCup,
     shadow,
     hitBox,
     faceMat,
@@ -819,7 +837,8 @@ export function updateAvatarPose(
   time: number,
   hasEmote: boolean,
   activityPose: AvatarActivityPose = 'idle',
-  seatForward = 0
+  seatForward = 0,
+  coffeeProgress = -1
 ): void {
   // Periodic natural eye blink (~140ms every 4.2s)
   const blinkCycle = (time + rig.blinkOffset) % 4.2;
@@ -838,6 +857,7 @@ export function updateAvatarPose(
   rig.leftLeg.rotation.y = 0;
   rig.rightLeg.rotation.y = 0;
   rig.shadow.visible = !isSitting;
+  rig.coffeeCup.visible = coffeeProgress >= 0 && coffeeProgress < 1;
 
   if (isSitting) {
     // Bottom of horizontal thigh (thickness 0.165 around hip y=0.48) sits at y=0.3975 in bodyGroup;
@@ -921,5 +941,10 @@ export function updateAvatarPose(
       rig.rightArm.rotation.x = -breath * 0.04;
     }
     rig.headGroup.position.y = 0.94 + breath * 0.012;
+  }
+  if (rig.coffeeCup.visible) {
+    const sip = Math.pow(Math.max(0, Math.sin(coffeeProgress * Math.PI * 12)), 2);
+    rig.rightArm.rotation.x = -0.7 - sip * 1.55;
+    rig.headGroup.rotation.x = sip * 0.1;
   }
 }

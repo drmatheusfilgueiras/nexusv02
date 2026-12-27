@@ -126,6 +126,7 @@ interface Nexus3DViewportProps {
   settings: AppSettings;
   cameraCommand: CameraCommand | null;
   externalEmote: { type: EmoteType; seq: number } | null;
+  coffeeRequest: number;
   externalChat: { text: string; seq: number } | null;
   externalNpcTalk: { npcId: string; seq: number } | null;
   onActiveZoneChange: (zoneId: ZoneId) => void;
@@ -390,6 +391,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     emoteUntil: 0,
     pendingInteraction: null,
   });
+  const coffeeStartRef = useRef(0);
+  useEffect(() => {if (props.coffeeRequest) coffeeStartRef.current = performance.now();}, [props.coffeeRequest]);
 
   // Smooth mechanical slide offset for secret bookshelf (0 = closed, 2.15 = open)
   const secretSlideRef = useRef<number>(
@@ -406,6 +409,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
 
   const npcsRef = useRef<NpcRuntimeState[]>([]);
   const bubblesRef = useRef<ChatBubble[]>([]);
+  const lastNpcSpeechRef = useRef(0);
+  const npcConversationIndexRef = useRef<Record<string, number>>({});
   const hoveredTileRef = useRef<{ x: number; z: number } | null>(null);
 
   // Camera state (4 discrete 90° Habbo azimuths + damped pan + damped zoom)
@@ -600,9 +605,10 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     if (!props.externalNpcTalk || !props.npcsEnabled) return;
     const npc = npcsRef.current.find((n) => n.def.id === props.externalNpcTalk!.npcId);
     if (!npc) return;
-    const zone = getZoneAtTile(npc.x, npc.y);
-    const lines = npc.def.linesByRoom[zone as RoomId] || npc.def.replies;
-    const line = lines[Math.floor(Math.random() * lines.length)];
+    const lines = npc.def.replies;
+    const index = npcConversationIndexRef.current[npc.def.id] || 0;
+    const line = lines[index % lines.length];
+    npcConversationIndexRef.current[npc.def.id] = index + 1;
     pushBubble(
       npc.def.name,
       line,
@@ -614,6 +620,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     );
     npc.emote = 'wave';
     npc.emoteUntil = performance.now() + 2600;
+    lastNpcSpeechRef.current = performance.now();
     soundEngine.playChat();
   }, [props.externalNpcTalk, props.npcsEnabled]);
 
@@ -1507,8 +1514,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
           sittingOnId: prevValid ? prev.sittingOnId : null,
           emote: null,
           emoteUntil: 0,
-          nextDecisionAt: now + 2000 + Math.random() * 4500,
-          nextTalkAt: now + 6000 + Math.random() * 9000,
+          nextDecisionAt: now + 18000 + Math.random() * 16000,
+          nextTalkAt: now + 30000 + Math.random() * 30000,
         };
         nextNpcs.push(state);
         const rig = createAvatarRig(def.avatar, { isMainAvatar: false });
@@ -2464,7 +2471,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
           elapsed,
           Boolean(p.emote && now < p.emoteUntil),
           curProps.activeActivityPose ?? 'idle',
-          seatPose.seatForward
+          seatPose.seatForward,
+          coffeeStartRef.current ? (now - coffeeStartRef.current) / 14000 : -1
         );
       }
 
@@ -2558,7 +2566,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
           }
 
           if (!walking && now > npc.nextDecisionAt) {
-            npc.nextDecisionAt = now + 5500 + Math.random() * 7500;
+            npc.nextDecisionAt = now + 24000 + Math.random() * 26000;
             const validZones = npc.def.homeRooms.filter(
               (r) => r in ZONES && r !== 'secret'
             ) as ZoneId[];
@@ -2584,8 +2592,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
           }
 
           if (now > npc.nextTalkAt) {
-            npc.nextTalkAt = now + 15000 + Math.random() * 14000;
-            if (Math.hypot(npc.renderX - p.renderX, npc.renderY - p.renderY) < 11) {
+            npc.nextTalkAt = now + 50000 + Math.random() * 45000;
+            if (now - lastNpcSpeechRef.current > 20000 && !bubblesRef.current.some(b => !b.isUser && now - b.createdAt < 7000) && Math.hypot(npc.renderX - p.renderX, npc.renderY - p.renderY) < 9) {
               const z = getZoneAtTile(npc.x, npc.y);
               const lines = npc.def.linesByRoom[z as RoomId] || npc.def.replies;
               if (lines && lines.length > 0) {
@@ -2599,6 +2607,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
                   npc.def.accentColor,
                   npc.def.role
                 );
+                lastNpcSpeechRef.current = now;
               }
             }
           }

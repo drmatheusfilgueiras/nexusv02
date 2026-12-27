@@ -332,6 +332,7 @@ function NexusCampusApp() {
     type: EmoteType;
     seq: number;
   } | null>(null);
+  const [coffeeRequest, setCoffeeRequest] = useState<number>(0);
   const [externalNpcTalk, setExternalNpcTalk] = useState<{
     npcId: string;
     seq: number;
@@ -683,6 +684,26 @@ function NexusCampusApp() {
       const placedZone = getZoneAtTile(placed.x, placed.y);
       const config = objectConfig(placed.id);
 
+      if (cat.interactiveType === 'totem') {
+        setActiveModal({ type: 'totem' });
+        return;
+      }
+      if (placed.catalogId === 'water_mirror' || placed.catalogId === 'wacom_tablet') {
+        commitFurnitureChange(campusFurniture.map(f => f.id === placed.id ? {...f, toggled: !f.toggled} : f), [placedZone], false);
+        showToast(placed.catalogId === 'water_mirror' ? 'Peixes surgiram no espelho d’água' : 'Digitalização holográfica iniciada');
+        return;
+      }
+      if (cat.interactiveType === 'coffee') {
+        setCoffeeRequest(Date.now());
+        setExternalEmote({type:'coffee',seq:Date.now()});
+        showToast('Café servido · seis goles');
+        return;
+      }
+      if ((config?.launchMode === 'direct' || placed.catalogId === 'imac_prop') && config?.url) {
+        setWorkspaceRequest({module:'app',objectId:placed.id,title:config.name || placed.label || cat.name,url:config.url,seq:Date.now()});
+        return;
+      }
+
       if (config?.action && config.action !== 'object') {
         openWorkspace(config.action, placed.id, config.name || placed.label || cat.name);
         return;
@@ -699,9 +720,6 @@ function NexusCampusApp() {
       }
 
       switch (cat.interactiveType) {
-        case 'totem':
-          setActiveModal({ type: 'totem' });
-          break;
         case 'printer3d':
           setActiveModal({ type: 'printer3d' });
           break;
@@ -795,13 +813,6 @@ function NexusCampusApp() {
           setExternalEmote({ type: 'heart', seq: Date.now() });
           setExternalChat({
             text: 'Miau! O gatinho do NEXUS ronronou no tapete.',
-            seq: Date.now(),
-          });
-          break;
-        case 'coffee':
-          setExternalEmote({ type: 'coffee', seq: Date.now() });
-          setExternalChat({
-            text: 'Nada como um espresso recém-passado no Hall Central!',
             seq: Date.now(),
           });
           break;
@@ -1221,6 +1232,7 @@ function NexusCampusApp() {
         settings={settings}
         cameraCommand={cameraCommand}
         externalEmote={externalEmote}
+        coffeeRequest={coffeeRequest}
         externalChat={externalChat}
         externalNpcTalk={externalNpcTalk}
         onActiveZoneChange={setActiveZoneId}
@@ -1303,6 +1315,7 @@ function NexusCampusApp() {
           anchor={selectedAnchor}
           builderMode={builderMode}
           onInteract={handleInteractFurniture}
+          onConfigure={() => openWorkspace('object', selectedFurniture.id, selectedFurniture.label || CATALOG_MAP[selectedFurniture.catalogId]?.name)}
           onEnterBuilder={() => setBuilderMode(true)}
           onMove={handleStartMoveSelected}
           onRotate={handleRotateSelected}
@@ -1378,7 +1391,7 @@ function NexusCampusApp() {
       )}
 
       {/* Modals */}
-      <NexusWorkspaces request={workspaceRequest} furniture={campusFurniture} />
+      <NexusWorkspaces request={workspaceRequest} furniture={campusFurniture} onOpenMap={() => setActiveModal({type:'totem'})} />
       {activeModal?.type === 'avatar' && (
         <AvatarEditorModal
           name={profile.avatarName}

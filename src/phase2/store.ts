@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type ModuleId = 'os'|'core'|'map'|'planning'|'calendar'|'library'|'trajectory'|'memories'|'lab'|'printer'|'microscope'|'telescope'|'cinema'|'audio'|'origo'|'viewer'|'storage'|'lights'|'object'|'resources'|'app';
 export type RecordKind = 'project'|'event'|'book'|'milestone'|'memory'|'experiment'|'print'|'sample'|'observation'|'media'|'audio'|'document'|'note';
 export type NexusRecord = { id:string; kind:RecordKind; title:string; createdAt:string; updatedAt:string; fields:Record<string,string>; fileId?:string; fileName?:string; fileType?:string; favorite?:boolean };
-export type ObjectConfig = { name?:string; description?:string; action?:ModuleId; resourceIds?:string[]; enabled?:boolean; url?:string };
+export type ObjectConfig = { name?:string; description?:string; action?:ModuleId; resourceIds?:string[]; enabled?:boolean; url?:string; launchMode?:'workspace'|'direct' };
 export type IntegrationId = 'googleCalendar'|'googleDrive'|'notion'|'origo'|'astronomy'|'audio'|'video'|'scientific';
 export type IntegrationConfig = { publicUrl?:string; publicId?:string; note?:string; status:'not_configured'|'configured'|'connected'|'unavailable'|'error'; checkedAt?:string; error?:string };
 export type NexusApp = { id:string; name:string; category:string; icon:string; module?:ModuleId; url?:string; method:'internal'|'same_origin'|'official_embed'|'unavailable'; favorite?:boolean };

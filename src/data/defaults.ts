@@ -359,15 +359,17 @@ export const NPC_CAST: NpcDefinition[] = [
       observatory: [
         'O céu daqui de cima dá vontade de anotar mil sonhos novos.',
         'Já olhou pelo telescópio hoje?',
+        'Ontem vi uma estrela atravessar o retículo antes de conseguir anotar a hora.',
       ],
       forum: [
         'A praça está super agradável hoje! Adoro a luz passando pela árvore central.',
       ],
     },
     replies: [
-      'Adorei! Vamos aproveitar esse clima tranquilo do campus.',
-      'Combina muito com o NEXUS. Depois passa lá no Garden comigo!',
-      'Perfeito! Se quiser, guarda essa lembrança na Cápsula do Tempo.',
+      'Hoje de manhã vi dois pássaros disputando o mesmo galho no jardim. Fiquei ali mais tempo do que planejava.',
+      'Eu guardo ingressos antigos numa caixa de sapatos. Cada um me devolve a uma noite diferente.',
+      'Quando a semana pesa, subo ao observatório. O silêncio lá em cima sempre reorganiza minhas ideias.',
+      'A melhor parte de morar perto daqui é o cheiro do café chegando antes de eu entrar no Forum.',
     ],
   },
   {
@@ -391,6 +393,7 @@ export const NPC_CAST: NpcDefinition[] = [
         'A impressora 3D está pronta para simular uma nova arcada do ORIGO!',
         'Clique na vitrine para atualizar os modelos da exposição.',
         'Testando a calibragem de resina no Maker Space.',
+        'A amostra de hoje ganhou outra aparência sob o microscópio.',
       ],
       academy: [
         'A Parede da Trajetória ficou inspiradora — os marcos da UFF se destacam muito.',
@@ -401,9 +404,10 @@ export const NPC_CAST: NpcDefinition[] = [
       ],
     },
     replies: [
-      'Ótimo ponto! Vale registrar isso no acervo do ORIGO Lab.',
-      'Vamos testar esse protótipo na impressora 3D!',
-      'Concordo totalmente — ciência boa nasce de conversas assim.',
+      'Uma amostra que parecia sem graça revelou uma textura linda na ampliação. Ainda penso nela.',
+      'Ontem refiz a calibração três vezes. Na quarta, percebi que o problema era a luz da bancada.',
+      'Eu costumava desenhar células nas margens do caderno da faculdade. Hoje faço isso no tablet.',
+      'A peça que está na vitrine levou semanas de tentativas. Gosto de lembrar da versão imperfeita também.',
     ],
   },
   {
@@ -433,8 +437,10 @@ export const NPC_CAST: NpcDefinition[] = [
       ],
     },
     replies: [
-      'Excelente reflexão! Seria um ótimo tema para o próximo workshop.',
-      'Vale eternizar esse marco na Parede da Trajetória.',
+      'Ainda tenho anotações do meu primeiro seminário. Minha letra tremia mais que a voz.',
+      'Um aluno me mostrou uma solução que eu nunca teria escolhido. Foi a melhor parte da aula.',
+      'Na biblioteca, às vezes encontro um livro só pela posição na estante. Essas descobertas me acompanham.',
+      'Estou preparando uma conversa sobre erros de pesquisa. Eles ensinam mais do que parece.',
     ],
   },
   {
@@ -458,6 +464,7 @@ export const NPC_CAST: NpcDefinition[] = [
         'Experimenta ligar o Modo Construtor e rearranjar os puffs da Idea Room!',
         'O Showroom está com a paleta Marfim, Sálvia e Madeira impecável.',
         'Sem cobrança por aqui — o Studio é para brincar com ideias.',
+        'O escaneamento do tablet deixou uma sombra linda ao lado do holograma.',
       ],
       forum: [
         'Essa arquitetura com madeira, vidro e plantas tem a cara do NEXUS.',
@@ -467,8 +474,10 @@ export const NPC_CAST: NpcDefinition[] = [
       ],
     },
     replies: [
-      'Amei essa ideia! Vamos colocar na lousa da Idea Room.',
-      'Ficou com uma estética incrível — super minimalismo orgânico.',
+      'A luz do estúdio fica dourada no fim da tarde. Eu sempre deixo os rascunhos perto da janela.',
+      'Troquei três vezes a textura daquela parede. A primeira tinha mais personalidade, mas brigava com a madeira.',
+      'Gosto de guardar amostras de papel. Algumas ideias só aparecem quando tenho algo para tocar.',
+      'Hoje quero testar uma projeção sobre a mesa digitalizadora. A sombra pode ser tão interessante quanto o modelo.',
     ],
   },
   {
@@ -492,11 +501,14 @@ export const NPC_CAST: NpcDefinition[] = [
         'Espresso recém-tirado na cafeteria! Só clicar no balcão ou nas mesas de café.',
         'Bem-vindo ao NEXUS Forum! O Totem de Entrada mostra o mapa completo do campus.',
         'No modo Evento a praça fica ainda mais animada!',
+        'Hoje vi os peixes pulando no espelho d’água enquanto preparava o balcão.',
       ],
     },
     replies: [
-      'Saindo um espresso especial da casa!',
-      'Sempre bom te ver circulando pelo Forum.',
+      'Aprendi a fazer café com minha avó. Ela dizia que a primeira xícara era para acordar a casa.',
+      'Hoje o grão está mais doce. Mudei um pouco a moagem e finalmente acertei o ponto.',
+      'Conheço as pessoas pelo jeito de segurar a xícara. Algumas conversam, outras só respiram.',
+      'Quando o Forum fica vazio, eu escuto a água da fonte e penso no cardápio de amanhã.',
     ],
   },
   {
@@ -518,6 +530,7 @@ export const NPC_CAST: NpcDefinition[] = [
     linesByRoom: {
       studio: [
         'Testando uma nova interface no Tech Studio. Tudo fluindo em 60fps!',
+        'O display já abre o conteúdo escolhido sem me mandar para outra tela de configuração.',
       ],
       lab: [
         'Digital Sandbox pronto! A impressora 3D acabou de completar mais uma camada.',
@@ -527,8 +540,10 @@ export const NPC_CAST: NpcDefinition[] = [
       ],
     },
     replies: [
-      'Sensacional! Isso merece um protótipo interativo no Digital Sandbox.',
-      'Manda ver! Qualquer coisa me chama aqui no Studio.',
+      'O protótipo de ontem falhou no último minuto. Descobri que a falha era mais interessante que a ideia inicial.',
+      'Tenho uma caixa cheia de cabos que prometi organizar. Por algum motivo, sempre encontro o certo.',
+      'À noite o estúdio parece outro lugar. O brilho do holograma fica refletido no vidro.',
+      'Estou tentando fazer a interface responder ao toque como se tivesse peso. É um detalhe pequeno, mas muda tudo.',
     ],
   },
 ];
