@@ -1,0 +1,248 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Hardened Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomId(roomId) {
+      return roomId in ['forum', 'lab', 'academy', 'studio', 'living', 'garden', 'observatory', 'secret'];
+    }
+
+    function isValidOperatingMode(mode) {
+      return mode in ['cotidiano', 'concentracao', 'evento', 'noturno', 'privativo'];
+    }
+
+    function isValidCollectionType(t) {
+      return t in ['origo', 'trajectory', 'capsule', 'events'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Master Gate: verify parent user profile exists and belongs to requester
+    function hasValidParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidAvatarConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll(['skin', 'hairStyle', 'hairColor', 'outfitStyle', 'outfitColor', 'pantsColor', 'accessory'])
+        && cfg.keys().hasOnly(['skin', 'hairStyle', 'hairColor', 'outfitStyle', 'outfitColor', 'pantsColor', 'accessory'])
+        && cfg.skin is string && cfg.skin.size() >= 4 && cfg.skin.size() <= 16
+        && cfg.hairStyle in ['short', 'wavy', 'curly', 'bun', 'parted']
+        && cfg.hairColor is string && cfg.hairColor.size() >= 4 && cfg.hairColor.size() <= 16
+        && cfg.outfitStyle in ['casual', 'blazer', 'labcoat', 'sweater']
+        && cfg.outfitColor is string && cfg.outfitColor.size() >= 4 && cfg.outfitColor.size() <= 16
+        && cfg.pantsColor is string && cfg.pantsColor.size() >= 4 && cfg.pantsColor.size() <= 16
+        && cfg.accessory in ['none', 'glasses', 'badge', 'headphones'];
+    }
+
+    function isValidLightsMap(lm) {
+      return lm is map
+        && lm.keys().hasAll(['forum', 'lab', 'academy', 'studio', 'living', 'garden', 'observatory', 'secret'])
+        && lm.keys().hasOnly(['forum', 'lab', 'academy', 'studio', 'living', 'garden', 'observatory', 'secret'])
+        && lm.forum is bool
+        && lm.lab is bool
+        && lm.academy is bool
+        && lm.studio is bool
+        && lm.living is bool
+        && lm.garden is bool
+        && lm.observatory is bool
+        && lm.secret is bool;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.avatarName is string && data.avatarName.size() >= 1 && data.avatarName.size() <= 32
+        && data.avatarMotto is string && data.avatarMotto.size() <= 80
+        && isValidAvatarConfig(data.avatarConfig)
+        && isValidRoomId(data.activeRoomId)
+        && isValidOperatingMode(data.operatingMode)
+        && data.secretUnlocked is bool
+        && (!('npcsEnabled' in data) || data.npcsEnabled is bool)
+        && isValidLightsMap(data.lightsMap)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomLayout(data, userId, roomId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.roomId is string
+        && data.roomId == roomId
+        && isValidRoomId(data.roomId)
+        && data.furniture is list
+        && data.furniture.size() <= 60
+        && (data.furniture.size() == 0 || data.furniture[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionItem(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidCollectionType(data.collectionType)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 90
+        && data.subtitle is string && data.subtitle.size() <= 90
+        && data.description is string && data.description.size() <= 500
+        && data.tag is string && data.tag.size() <= 40
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Collection: /users/{userId} ----------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'avatarName', 'avatarMotto', 'avatarConfig',
+          'activeRoomId', 'operatingMode', 'secretUnlocked', 'lightsMap',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'avatarName', 'avatarMotto', 'avatarConfig',
+          'activeRoomId', 'operatingMode', 'secretUnlocked', 'npcsEnabled', 'lightsMap',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'avatarName', 'avatarMotto', 'avatarConfig',
+          'activeRoomId', 'operatingMode', 'secretUnlocked', 'npcsEnabled',
+          'lightsMap', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // ---------- Subcollection: /users/{userId}/rooms/{roomId} ----------
+      match /rooms/{roomId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidRoomId(roomId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasValidParentProfile(userId);
+
+        allow list: if isOwner(userId) && isValidId(userId)
+          && existing().ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidRoomId(roomId)
+          && incoming().keys().hasAll(['ownerId', 'roomId', 'furniture', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'roomId', 'furniture', 'createdAt', 'updatedAt'])
+          && isValidRoomLayout(incoming(), userId, roomId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidRoomId(roomId)
+          && isValidRoomLayout(incoming(), userId, roomId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().roomId == existing().roomId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['furniture', 'updatedAt'])
+          && hasValidParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidRoomId(roomId)
+          && existing().ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+      }
+
+      // ---------- Subcollection: /users/{userId}/collections/{itemId} ----------
+      match /collections/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasValidParentProfile(userId);
+
+        allow list: if isOwner(userId) && isValidId(userId)
+          && existing().ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && incoming().keys().hasAll([
+            'ownerId', 'collectionType', 'title', 'subtitle',
+            'description', 'tag', 'dateLabel', 'featured',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'collectionType', 'title', 'subtitle',
+            'description', 'tag', 'dateLabel', 'featured',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidCollectionItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidCollectionItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().collectionType == existing().collectionType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'description', 'tag', 'dateLabel', 'featured', 'updatedAt'
+          ])
+          && hasValidParentProfile(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId)
+          && existing().ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+      }
+    }
+  }
+}

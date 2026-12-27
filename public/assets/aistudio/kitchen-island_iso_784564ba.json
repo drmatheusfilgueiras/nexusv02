@@ -1,0 +1,162 @@
+{
+  "frames": {
+    "kitchen-island_iso_SE": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.6875
+      }
+    },
+    "kitchen-island_iso_SW": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.6875
+      }
+    },
+    "kitchen-island_iso_NE": {
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.6875
+      }
+    },
+    "kitchen-island_iso_NW": {
+      "frame": {
+        "x": 768,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.6875
+      }
+    }
+  },
+  "animations": {
+    "kitchen-island_iso": [
+      "kitchen-island_iso_SE",
+      "kitchen-island_iso_SW",
+      "kitchen-island_iso_NE",
+      "kitchen-island_iso_NW"
+    ]
+  },
+  "meta": {
+    "app": "Grab3D",
+    "version": "1.0",
+    "image": "kitchen-island_iso.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1024,
+      "h": 256
+    },
+    "scale": "1",
+    "grab3d": {
+      "kit": "Cozy Isometric Furniture Sprites",
+      "license": "CC0 1.0",
+      "author": "grab3d",
+      "url": "https://grab3d.com",
+      "cellSize": 256,
+      "isoTile": {
+        "w": 64,
+        "h": 32,
+        "meters": 1
+      },
+      "pixelsPerMeter": {
+        "isoHorizontal": 45.255,
+        "isoVertical": 39.192,
+        "top": 64
+      },
+      "pivot": {
+        "iso": {
+          "x": 0.5,
+          "y": 0.6875
+        },
+        "top": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "pivotMeaning": "centre of the footprint on the floor",
+      "camera": {
+        "iso": "orthographic, true 2:1 isometric (dimetric), elevation 30 deg, azimuth 45 deg, model axes parallel to the floor grid",
+        "top": "orthographic, straight down, front points down (S)"
+      },
+      "directions": "direction the front of the furniture faces on screen: SE and SW face the viewer, NE and NW face away",
+      "model": "kitchen-island",
+      "footprint": {
+        "widthM": 1.84,
+        "depthM": 0.964,
+        "heightM": 1.116,
+        "tiles": [
+          2,
+          1
+        ]
+      }
+    }
+  }
+}

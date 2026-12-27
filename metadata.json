@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS — Campus Virtual Isométrico",
+  "description": "Um campus criativo particular em pixel art isométrica inspirado no Habbo, conectando conhecimento, inovação, criatividade, convivência e vida pessoal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

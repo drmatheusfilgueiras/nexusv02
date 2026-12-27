@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserCampusProfile": {
+      "title": "UserCampusProfile",
+      "description": "Perfil individual do campus NEXUS, aparência do avatar, sala atual, modo de funcionamento e progresso de descobertas.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário autenticado."
+        },
+        "avatarName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Nome exibido do avatar."
+        },
+        "avatarMotto": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Frase ou lema curto do avatar."
+        },
+        "avatarConfig": {
+          "type": "object",
+          "description": "Mapa de cores e estilos do avatar em pixel art."
+        },
+        "activeRoomId": {
+          "type": "string",
+          "enum": ["forum", "lab", "academy", "studio", "living", "garden", "observatory", "secret"],
+          "description": "Último ambiente visitado no campus."
+        },
+        "operatingMode": {
+          "type": "string",
+          "enum": ["cotidiano", "concentracao", "evento", "noturno", "privativo"],
+          "description": "Modo de funcionamento ativo no campus."
+        },
+        "secretUnlocked": {
+          "type": "boolean",
+          "description": "Indica se a Sala Secreta já foi descoberta na biblioteca."
+        },
+        "npcsEnabled": {
+          "type": "boolean",
+          "description": "Controla se os visitantes simulados (NPCs) estão ativados no campus."
+        },
+        "lightsMap": {
+          "type": "object",
+          "description": "Estado dos interruptores de iluminação por ambiente."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "ownerId",
+        "avatarName",
+        "avatarMotto",
+        "avatarConfig",
+        "activeRoomId",
+        "operatingMode",
+        "secretUnlocked",
+        "lightsMap",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomLayout": {
+      "title": "RoomLayout",
+      "description": "Layout personalizado de mobiliário isométrico de um núcleo do NEXUS.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário autenticado."
+        },
+        "roomId": {
+          "type": "string",
+          "enum": ["forum", "lab", "academy", "studio", "living", "garden", "observatory", "secret"],
+          "description": "Identificador do ambiente do campus."
+        },
+        "furniture": {
+          "type": "array",
+          "description": "Lista limitada (máximo 60 itens) de mobis posicionados na grade."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": ["ownerId", "roomId", "furniture", "createdAt", "updatedAt"]
+    },
+    "CampusCollectionItem": {
+      "title": "CampusCollectionItem",
+      "description": "Item editável dos acervos ORIGO, Parede da Trajetória, Cápsula do Tempo ou Painel de Eventos.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do proprietário autenticado."
+        },
+        "collectionType": {
+          "type": "string",
+          "enum": ["origo", "trajectory", "capsule", "events"],
+          "description": "Acervo ao qual o registro pertence."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "description": "Título principal do registro."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 90,
+          "description": "Subtítulo, local ou contexto breve."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Descrição detalhada ou memória registrada."
+        },
+        "tag": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Categoria temática do item."
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Ano, período ou data legível."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Define se o registro aparece em destaque."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "ownerId",
+        "collectionType",
+        "title",
+        "subtitle",
+        "description",
+        "tag",
+        "dateLabel",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserCampusProfile" },
+      "description": "Perfil individual do campus NEXUS e configurações globais do usuário."
+    },
+    "/users/{userId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/RoomLayout" },
+      "description": "Layouts customizados de mobis de cada núcleo do campus do usuário."
+    },
+    "/users/{userId}/collections/{itemId}": {
+      "schema": { "$ref": "#/entities/CampusCollectionItem" },
+      "description": "Registros editáveis da Exposição ORIGO, Parede da Trajetória, Cápsula do Tempo e Painel de Eventos."
+    }
+  }
+}
