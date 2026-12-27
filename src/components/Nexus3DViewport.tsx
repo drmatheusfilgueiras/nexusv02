@@ -401,6 +401,9 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
   const hoveredTileRef = useRef<{ x: number; z: number } | null>(null);
 
   // Camera state (4 discrete 90° Habbo azimuths + damped pan + damped zoom)
+  const initialZoom = typeof window === 'undefined'
+    ? 0.96
+    : Math.min(0.96, Math.max(0.78, (window.innerHeight / 785) * 0.96));
   const camStateRef = useRef({
     quarter: 0, // 0: classic SE view (+X/+Z looking toward back North/West walls)
     angle: Math.PI / 4,
@@ -409,8 +412,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     targetZ: startZ >= SECRET_MIN_Z ? startZ + 0.5 : 11.2,
     curX: startZ >= SECRET_MIN_Z ? startX + 0.5 : 13.0,
     curZ: startZ >= SECRET_MIN_Z ? startZ + 0.5 : 11.2,
-    zoom: 0.96,
-    targetZoom: 0.96,
+    zoom: initialZoom,
+    targetZoom: initialZoom,
     frustumSize: 19.5,
     followActive: true,
   });

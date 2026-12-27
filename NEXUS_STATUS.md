@@ -1,10 +1,9 @@
-# NEXUS — estado do projeto
+# NEXUS — estado
 
-- **Arquitetura:** cliente React/Vite 2D em canvas, projeção dimétrica 2:1, catálogo central `src/data/catalog.ts`, dez ambientes em `src/data/pixelRooms.ts`. O build usa base `/nexus/` e salva preferências e layouts em `localStorage`.
-- **Concluído:** recepção, escritório, estúdio digital, laboratório ORIGO 3D, biblioteca, galeria, convivência, cinema, observatório e ORIGO_CORE; movimento por clique com colisão, ordem de profundidade, seleção e informações, assentos, iluminação noturna, janelas, navegação, passagem secreta, catálogo, edição (adicionar, mover, girar, duplicar, remover), avatar configurável e balão de fala.
-- **Objetos:** o catálogo original contém os objetos planejados; os dez ambientes utilizam combinações desses objetos. Peças científicas, totem, quadros, monograma, cápsula, gatinho e equipamentos sem sprite apropriado recebem desenho próprio em canvas. Mobiliário genérico usa sprites CC0 de `cozy-isometric-furniture-sprites` e sprites de `Isometric Pixel Props` (licença de uso em projetos, sem redistribuição como pacote de assets), ambos fornecidos no ZIP.
-- **Arquivos principais:** `src/PixelApp.tsx`, `src/components/PixelRoomCanvas.tsx`, `src/data/pixelRooms.ts`, `src/pixel.css`, `vite.config.ts`.
-- **Pendências visuais:** não havia fotos pessoais de referência nas pastas do ZIP; o avatar é uma interpretação baseada na configuração já presente no repositório. Os desenhos exclusivos em canvas podem receber sprites dedicados em uma iteração posterior. Os modos de sentar e as portas são básicos.
-- **Funcionalidades futuras:** interfaces específicas dos objetos científicos e de produtividade, sem integrações nesta etapa.
-- **Publicação:** build gerado para `/nexus/`. O site principal utiliza `public/nexus/` e uma regra isolada em `.htaccess`; verificar o endereço público após o deploy da Hostinger.
-- **Próximo passo:** confirmar a publicação em `https://matheusfilgueiras.com/nexus` e refinar os sprites exclusivos a partir de referências pessoais quando disponíveis.
+- **Arquitetura:** versão 3D original do commit `415bd4f`, idêntica aos arquivos centrais de `nexus v02.zip`; React, Three.js e câmera ortográfica isométrica.
+- **Concluído:** restaurados o campus 3D, a interface flutuante, o catálogo, a movimentação e as interações originais. O enquadramento inicial responde à altura da janela para manter o campus visível sem reduzi-lo desnecessariamente. O build usa base `/nexus/`.
+- **Objetos e ambientes:** preservados os ambientes e o catálogo da versão 3D de referência. Os sprites e a interface 2D introduzidos na revisão anterior foram removidos.
+- **Arquivos principais:** `src/App.tsx`, `src/components/Nexus3DViewport.tsx`, `src/data/campusFloorplan.ts`, `src/data/catalog.ts`, `vite.config.ts`.
+- **Testes:** checagem de tipos e build Vite; inspeção visual do campus em 1280×720.
+- **Publicação:** o build está preparado para ser incorporado em `public/nexus/` do repositório do site principal. Confirmar a publicação no domínio após o deploy da Hostinger.
+- **Próximo passo:** publicar o build estático e verificar `https://matheusfilgueiras.com/nexus`.

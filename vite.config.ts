@@ -26,8 +26,7 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          // The previous 3D app's research assets remain in source control but
-          // are not used by the pixel client or published with this build.
+          // The legacy AI Studio reference files are not used by the 3D client.
           fs.rmSync(path.resolve(distDir, 'assets/aistudio'), {recursive: true, force: true});
         },
       },
