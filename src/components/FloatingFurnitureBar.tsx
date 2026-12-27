@@ -24,6 +24,11 @@ interface FloatingFurnitureBarProps {
   onRotate: () => void;
   onDuplicate: () => void;
   onColorChange: (hex: string) => void;
+  onPartChange: (partId: string, hex: string) => void;
+  onGalleryImage: (file: File) => void;
+  onCycleMode: () => void;
+  onLightIntensity: (value: string) => void;
+  onFootrestMove: (dx: number, dz: number) => void;
   onStashToInventory: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -39,6 +44,11 @@ export function FloatingFurnitureBar({
   onRotate,
   onDuplicate,
   onColorChange,
+  onPartChange,
+  onGalleryImage,
+  onCycleMode,
+  onLightIntensity,
+  onFootrestMove,
   onStashToInventory,
   onDelete,
   onClose,
@@ -64,7 +74,8 @@ export function FloatingFurnitureBar({
       <div className="panel-enter flex flex-col items-center gap-1.5">
         {/* Inline Color Picker Popover */}
         {showColors && builderMode && (
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#F4F1EA]/15 bg-[#1B211F]/96 px-3 py-2 shadow-xl">
+          <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto rounded-xl border border-[#F4F1EA]/15 bg-[#1B211F]/96 px-3 py-2 shadow-xl">
+            <div className="flex items-center gap-1.5">
             <span className="text-[10px] font-medium text-[#F4F1EA]/65">Cor:</span>
             {COLOR_SWATCHES.map((sw) => {
               const active = (furniture.colorVariant || '') === sw.hex;
@@ -86,8 +97,14 @@ export function FloatingFurnitureBar({
                 />
               );
             })}
+            </div>
+            {cat.materialSlots?.map(slot => <div key={slot.id} className="flex items-center gap-1"><span className="w-20 truncate text-[10px] text-[#F4F1EA]/65">{slot.label}</span>{slot.options.map(hex => <button key={hex} type="button" title={`${slot.label} ${hex}`} onClick={() => onPartChange(slot.id, hex)} className={`h-4 w-4 rounded-full border ${furniture.materialParts?.[slot.id] === hex ? 'border-white ring-1 ring-[#D99B52]' : 'border-white/25'}`} style={{background:hex}} />)}<input aria-label={`Cor personalizada: ${slot.label}`} type="color" value={furniture.materialParts?.[slot.id] || slot.options[0]} onChange={e => onPartChange(slot.id,e.target.value)} className="h-5 w-5 cursor-pointer border-0 bg-transparent" /></div>)}
           </div>
         )}
+        {builderMode && furniture.catalogId === 'NX01-29' && <label className="cursor-pointer rounded-lg border border-[#F4F1EA]/15 bg-[#1B211F] px-2 py-1 text-[10px] text-[#F4F1EA]">Adicionar imagem local<input type="file" accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) onGalleryImage(file); e.target.value = ''; }} /></label>}
+        {furniture.catalogId === 'NX01-15' && <button type="button" onClick={onCycleMode} className="rounded-lg border border-[#F4F1EA]/15 bg-[#1B211F] px-2 py-1 text-[10px] text-[#F4F1EA]">Modo: {furniture.materialParts?.mode === 'wash' ? 'Lavar' : furniture.materialParts?.mode === 'cure' ? 'Curar' : 'Desligado'}</button>}
+        {builderMode && furniture.catalogId === 'NX01-25' && <label className="flex items-center gap-2 rounded-lg border border-[#F4F1EA]/15 bg-[#1B211F] px-2 py-1 text-[10px] text-[#F4F1EA]">Intensidade<input type="range" min="0" max="1" step="0.1" value={furniture.materialParts?.intensity || '0.7'} onChange={e => onLightIntensity(e.target.value)} /></label>}
+        {builderMode && furniture.catalogId === 'NX01-26' && <div className="flex items-center gap-1 rounded-lg border border-[#F4F1EA]/15 bg-[#1B211F] px-2 py-1 text-[10px] text-[#F4F1EA]"><span>Apoio:</span>{([['←',-.25,0],['→',.25,0],['↑',0,-.25],['↓',0,.25]] as Array<[string,number,number]>).map(([label,dx,dz]) => <button key={label} type="button" onClick={() => onFootrestMove(dx,dz)} className="rounded bg-[#323D38] px-1.5 py-0.5" title={`Mover apoio ${label}`}>{label}</button>)}</div>}
 
         {/* Main Floating Action Pill */}
         <div className="flex items-center gap-1 rounded-xl border border-[#F4F1EA]/15 bg-[#1B211F]/96 px-2.5 py-1.5 text-[#F4F1EA] shadow-2xl">

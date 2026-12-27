@@ -40,6 +40,8 @@ import {
   type FurnitureMeshHandle,
 } from '../engine/nexus3d/furnitureFactory';
 import { applyHabboOutlines } from '../engine/nexus3d/habboStyle';
+import { findExpansionWallAnchor } from '../engine/nexus3d/expansionPlacement';
+import { getExpansionSurfaceTexture, type SurfaceFinishes } from '../engine/nexus3d/expansionSurfaces';
 import {
   getFloorTexture,
   getHabboWallTexture,
@@ -105,6 +107,8 @@ export interface ProjectedZoneLabel {
 
 interface Nexus3DViewportProps {
   furniture: PlacedFurniture[];
+  galleryImages: Record<string, string>;
+  surfaceFinishes: SurfaceFinishes;
   playerConfig: AvatarConfig;
   playerName: string;
   initialPlayerTile?: { x: number; z: number };
@@ -341,6 +345,7 @@ function mergeCampusFloorRects(tiles: CampusTile[]): MergedFloorRect[] {
 }
 
 interface WallRuntime {
+  segment: (typeof CAMPUS_WALLS)[number];
   group: THREE.Group;
   axis: 'x' | 'z';
   pos: number;
@@ -348,6 +353,9 @@ interface WallRuntime {
   kind: 'solid' | 'window' | 'glass' | 'doorway' | 'secret_door' | 'railing';
   secretOnly?: boolean;
   fullPart: THREE.Group;
+  stub?: THREE.Mesh;
+  replacementPart?: THREE.Group;
+  finishLayer?: THREE.Group;
 }
 
 export function Nexus3DViewport(props: Nexus3DViewportProps) {
@@ -439,6 +447,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     secretFloorGroup: THREE.Group;
     walls: WallRuntime[];
     rebuildFurniture: () => void;
+    rebuildSurfaces: () => void;
     rebuildPlayer: () => void;
     rebuildNpcs: () => void;
     rebuildGhost: () => void;
@@ -613,7 +622,11 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
   // Rebuild dynamic scene elements on prop updates (only when secret room crosses locked <-> visible)
   useEffect(() => {
     sceneHandlesRef.current?.rebuildFurniture();
-  }, [props.furniture, secretWorldVisibleFlag]);
+  }, [props.furniture, props.galleryImages, secretWorldVisibleFlag]);
+
+  useEffect(() => {
+    sceneHandlesRef.current?.rebuildSurfaces();
+  }, [props.surfaceFinishes, secretWorldVisibleFlag]);
 
   useEffect(() => {
     sceneHandlesRef.current?.rebuildPlayer();
@@ -898,6 +911,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
     for (const seg of CAMPUS_WALLS) {
       const wg = new THREE.Group();
       const fullPart = new THREE.Group();
+      let wallStub: THREE.Mesh | undefined;
       const len = seg.length;
       const isX = seg.axis === 'x';
       const baseY = (seg.elevation ?? 0) * ELEVATION_STEP;
@@ -965,6 +979,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         );
         stub.position.set(0, 0.08, 0);
         wg.add(stub);
+        wallStub = stub;
 
         const glassH = WALL_FULL_H - 0.24;
         const pane = new THREE.Mesh(
@@ -1009,6 +1024,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         stub.position.set(0, WALL_LOW_H / 2, 0);
         stub.receiveShadow = true;
         wg.add(stub);
+        wallStub = stub;
 
         const upperH = WALL_FULL_H - WALL_LOW_H;
 
@@ -1116,6 +1132,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
       wg.add(fullPart);
       archRoot.add(wg);
       walls.push({
+        segment: seg,
         group: wg,
         axis: seg.axis,
         pos: seg.pos,
@@ -1123,6 +1140,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         kind: seg.kind,
         secretOnly: seg.secretOnly,
         fullPart,
+        stub: wallStub,
       });
     }
 
@@ -1219,10 +1237,118 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
           if ((o as THREE.Mesh).isMesh || (o as THREE.LineSegments).isLineSegments) {
             const m = o as THREE.Mesh;
             m.geometry?.dispose();
-            if (Array.isArray(m.material)) m.material.forEach((mt) => mt.dispose());
-            else m.material?.dispose();
+            const disposeMaterial = (mt: THREE.Material) => {
+              const galleryMap = (mt as THREE.MeshLambertMaterial).map;
+              if (galleryMap?.userData.dynamicGallery) galleryMap.dispose();
+              mt.dispose();
+            };
+            if (Array.isArray(m.material)) m.material.forEach(disposeMaterial);
+            else if (m.material) disposeMaterial(m.material);
           }
         });
+      }
+    };
+
+    const surfaceRoot = new THREE.Group();
+    archRoot.add(surfaceRoot);
+    const rebuildSurfaces = () => {
+      disposeGroupChildren(surfaceRoot);
+      const finishes = propsRef.current.surfaceFinishes;
+      const secretVis = isSecretWorldVisible(propsRef.current.secretPhase);
+      for (const r of floorRects) {
+        if (r.secretOnly && !secretVis) continue;
+        const finish = finishes.zoneFloors[r.zoneId];
+        if (!finish) continue;
+        const tex = getExpansionSurfaceTexture(finish.id, finish.color, r.w, r.d);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(r.x + r.w / 2, r.elevation * ELEVATION_STEP + 0.009, r.z + r.d / 2);
+        mesh.receiveShadow = true;
+        surfaceRoot.add(mesh);
+      }
+      for (const [key, finish] of Object.entries(finishes.tileFloors)) {
+        const [tx, tz] = key.split(',').map(Number);
+        const tile = getTileAt(tx, tz, secretVis);
+        if (!tile) continue;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.995, 0.995), new THREE.MeshLambertMaterial({ map: getExpansionSurfaceTexture(finish.id, finish.color), side: THREE.DoubleSide }));
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(tx + 0.5, tile.elevation * ELEVATION_STEP + 0.012, tz + 0.5);
+        mesh.receiveShadow = true;
+        surfaceRoot.add(mesh);
+      }
+      for (const wall of walls) {
+        if (wall.finishLayer) {
+          wall.group.remove(wall.finishLayer);
+          disposeGroupChildren(wall.finishLayer);
+        }
+        const layer = new THREE.Group();
+        wall.group.add(layer);
+        wall.finishLayer = layer;
+        const seg = wall.segment;
+        if (seg.kind !== 'solid' || seg.decor || (seg.secretOnly && !secretVis)) continue;
+        for (let i = 0; i < seg.length; i++) {
+          const tx = seg.axis === 'x' ? seg.start + i : seg.pos;
+          const tz = seg.axis === 'x' ? seg.pos : seg.start + i;
+          const zone = getZoneAtTile(tx, tz) || getZoneAtTile(seg.axis === 'x' ? tx : tx - 1, seg.axis === 'x' ? tz - 1 : tz);
+          const finish = finishes.segmentWalls[`${seg.id}:${i}`] || (zone ? finishes.zoneWalls[zone] : undefined);
+          if (!finish) continue;
+          const opening = propsRef.current.furniture.some(item => CATALOG_MAP[item.catalogId]?.placementKind === 'wallOpening' && findExpansionWallAnchor(item.x, item.y, 'wallOpening', secretVis)?.segment.id === seg.id && (seg.axis === 'x' ? item.x - seg.start : item.y - seg.start) === i);
+          if (opening) continue;
+          const cx = seg.axis === 'x' ? -seg.length / 2 + i + 0.5 : seg.length / 2 - i - 0.5;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.985, 2.32), new THREE.MeshLambertMaterial({ map: getExpansionSurfaceTexture(finish.id, finish.color, 1, 2), side: THREE.DoubleSide }));
+          m.position.set(cx, 1.48, 0.128);
+          layer.add(m);
+          if (finish.id === 'NX01-10') {
+            const trim = new THREE.MeshLambertMaterial({ color: finish.color });
+            for (const dx of [-0.37, 0.37]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.68, 0.035), trim); b.position.set(cx + dx, 1.48, 0.15); layer.add(b); }
+            for (const yy of [0.65, 2.31]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.77, 0.025, 0.035), trim); b.position.set(cx, yy, 0.15); layer.add(b); }
+          }
+        }
+      }
+    };
+
+    const rebuildWallOpenings = () => {
+      const secretVis = isSecretWorldVisible(propsRef.current.secretPhase);
+      for (const wall of walls) {
+        if (wall.replacementPart) {
+          wall.group.remove(wall.replacementPart);
+          disposeGroupChildren(wall.replacementPart);
+          wall.replacementPart = undefined;
+        }
+        const seg = wall.segment;
+        const placed = propsRef.current.furniture.filter(item => CATALOG_MAP[item.catalogId]?.placementKind === 'wallOpening' && findExpansionWallAnchor(item.x, item.y, 'wallOpening', secretVis)?.segment.id === seg.id);
+        if (!placed.length) { wall.fullPart.visible = true; if (wall.stub) wall.stub.visible = true; continue; }
+        wall.fullPart.visible = false;
+        if (wall.stub) wall.stub.visible = false;
+        const replacement = new THREE.Group();
+        const solidMat = new THREE.MeshLambertMaterial({ map: getHabboWallTexture(seg.color || '#EAE4D8') });
+        const trimMat = new THREE.MeshLambertMaterial({ color: '#F5F2EA' });
+        const glassMat = new THREE.MeshLambertMaterial({ color: '#B5D4E2', transparent: true, opacity: 0.3, depthWrite: false });
+        const addBlock = (x: number, y: number, w: number, h: number, mat: THREE.Material) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.24), mat);
+          mesh.position.set(x, y, 0);
+          mesh.castShadow = true;
+          replacement.add(mesh);
+        };
+        for (let i = 0; i < seg.length; i++) {
+          const cx = seg.axis === 'x' ? -seg.length / 2 + i + 0.5 : seg.length / 2 - i - 0.5;
+          const item = placed.find(p => (seg.axis === 'x' ? p.x - seg.start : p.y - seg.start) === i);
+          if (!item) {
+            if (seg.kind === 'glass') { addBlock(cx, 1.35, 0.96, 2.48, glassMat); addBlock(cx, 0.08, 1, 0.16, trimMat); }
+            else addBlock(cx, 1.34, 1.002, 2.68, solidMat);
+          } else if (item.catalogId === 'NX01-04') {
+            addBlock(cx, 2.59, 1, 0.18, solidMat);
+          } else {
+            addBlock(cx, 0.34, 1, 0.68, solidMat);
+            addBlock(cx, 2.55, 1, 0.26, solidMat);
+          }
+        }
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(seg.length + 0.06, 0.09, 0.3), trimMat);
+        cap.position.y = 2.735;
+        replacement.add(cap);
+        applyHabboOutlines(replacement, false, 30);
+        wall.group.add(replacement);
+        wall.replacementPart = replacement;
       }
     };
 
@@ -1288,7 +1414,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         // Hide secret wing furniture completely while locked
         if (!secretVis && item.y >= SECRET_MIN_Z) continue;
 
-        const handle = createFurnitureMesh(item.catalogId, item.toggled, item.colorVariant);
+        const handle = createFurnitureMesh(item.catalogId, item.toggled, item.colorVariant, item.materialParts, propsRef.current.galleryImages[item.id]);
         const { w, d } = getFurnitureFootprint(cat, item.rotation);
 
         // Elevation = floor platform elevation + tabletop surface height (if prop on desk/table)
@@ -1301,12 +1427,10 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         const slideOffsetX =
           item.catalogId === 'secret_bookshelf' ? secretSlideRef.current : 0;
 
-        handle.group.position.set(
-          baseX + slideOffsetX,
-          tileElevY + surfaceY,
-          item.y + d / 2
-        );
-        handle.group.rotation.y = directionToYaw(item.rotation);
+        const anchor = cat.placementKind === 'wallOpening' || cat.placementKind === 'wallMounted'
+          ? findExpansionWallAnchor(item.x, item.y, cat.placementKind, secretVis) : null;
+        handle.group.position.set(anchor?.x ?? baseX + slideOffsetX, tileElevY + surfaceY + (cat.placementKind === 'ceiling' ? 1.78 : cat.placementKind === 'wallMounted' ? 0.55 : 0), anchor?.z ?? item.y + d / 2);
+        handle.group.rotation.y = anchor?.rotation ?? directionToYaw(item.rotation);
         handle.hitBox.userData = { kind: 'furniture', furnitureId: item.id };
         furnitureRoot.add(handle.group);
         furnitureMeshes.set(item.id, { item, handle, baseX });
@@ -1316,6 +1440,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         sceneHandlesRef.current.furnitureHitBoxes = furnitureHitBoxes;
       }
       refreshRaycastCaches();
+      rebuildWallOpenings();
+      rebuildSurfaces();
     };
 
     const rebuildPlayer = () => {
@@ -1469,6 +1595,7 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
       secretFloorGroup,
       walls,
       rebuildFurniture,
+      rebuildSurfaces,
       rebuildPlayer,
       rebuildNpcs,
       rebuildGhost,
@@ -1610,7 +1737,10 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
             ? getSurfaceHeightAt(tile.x, tile.z, cur.furniture)
             : 0;
           ghostRoot.visible = true;
-          ghostRoot.position.set(tile.x + w / 2, tileElevY + surfaceY, tile.z + d / 2);
+          const wallAnchor = cat.placementKind === 'wallOpening' || cat.placementKind === 'wallMounted'
+            ? findExpansionWallAnchor(tile.x, tile.z, cat.placementKind, secretPass) : null;
+          ghostRoot.position.set(wallAnchor?.x ?? tile.x + w / 2, tileElevY + surfaceY + (cat.placementKind === 'ceiling' ? 1.78 : cat.placementKind === 'wallMounted' ? 0.55 : 0), wallAnchor?.z ?? tile.z + d / 2);
+          if (ghostRoot.children[0]) ghostRoot.children[0].rotation.y = wallAnchor?.rotation ?? directionToYaw(cur.placingRotation);
           if (ghostRing) {
             (ghostRing.material as THREE.MeshBasicMaterial).color.set(
               valid ? '#6B8074' : '#C95B50'
@@ -2009,7 +2139,8 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
             Math.round(p.y),
             nx,
             nz,
-            keySecretPass
+            keySecretPass,
+            propsRef.current.furniture
           ) &&
           isTileWalkable(nx, nz, propsRef.current.furniture, keySecretPass)
         ) {
@@ -2527,8 +2658,10 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
 
         // Railings and glass partitions never get cut down
         if (w.kind === 'railing' || w.kind === 'glass') {
-          w.fullPart.scale.y = 1;
-          w.fullPart.visible = true;
+          const renderedPart = w.replacementPart || w.fullPart;
+          renderedPart.scale.y = 1;
+          renderedPart.visible = true;
+          if (w.replacementPart) w.fullPart.visible = false;
           continue;
         }
 
@@ -2545,8 +2678,11 @@ export function Nexus3DViewport(props: Nexus3DViewportProps) {
         }
 
         const targetScaleY = shouldCut ? 0.001 : 1;
-        w.fullPart.scale.y = THREE.MathUtils.damp(w.fullPart.scale.y, targetScaleY, 12, dt);
-        w.fullPart.visible = w.fullPart.scale.y > 0.04;
+        const renderedPart = w.replacementPart || w.fullPart;
+        renderedPart.scale.y = THREE.MathUtils.damp(renderedPart.scale.y, targetScaleY, 12, dt);
+        renderedPart.visible = renderedPart.scale.y > 0.04;
+        if (w.replacementPart) w.fullPart.visible = false;
+        if (w.finishLayer) w.finishLayer.visible = renderedPart.visible;
       }
 
       // 10. Elevation-Aware Selection Diamond

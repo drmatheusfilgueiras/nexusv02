@@ -5,6 +5,7 @@ import {
   isTileInCampus,
 } from '../data/campusFloorplan';
 import type { Direction, PlacedFurniture } from '../types/nexus';
+import { findExpansionWallAnchor } from './nexus3d/expansionPlacement';
 
 /**
  * Checks whether moving between two orthogonally adjacent tiles (x1, z1) -> (x2, z2)
@@ -15,7 +16,8 @@ export function isBlockedByWall(
   z1: number,
   x2: number,
   z2: number,
-  secretUnlocked: boolean
+  secretUnlocked: boolean,
+  furniture?: PlacedFurniture[]
 ): boolean {
   const t1 = getTileAt(x1, z1, secretUnlocked);
   const t2 = getTileAt(x2, z2, secretUnlocked);
@@ -38,6 +40,7 @@ export function isBlockedByWall(
       if (x1 >= w.start && x1 < w.start + w.length) {
         if (w.kind === 'doorway') return false;
         if (w.kind === 'secret_door') return !secretUnlocked;
+        if(furniture?.some(f=>f.catalogId==='NX01-04'&&f.toggled&&f.x===x1&&(f.y===z1||f.y===z2)&&findExpansionWallAnchor(f.x,f.y,'wallOpening',secretUnlocked)?.segment.id===w.id))return false;
         return true;
       }
     }
@@ -49,6 +52,7 @@ export function isBlockedByWall(
       if (z1 >= w.start && z1 < w.start + w.length) {
         if (w.kind === 'doorway') return false;
         if (w.kind === 'secret_door') return !secretUnlocked;
+        if(furniture?.some(f=>f.catalogId==='NX01-04'&&f.toggled&&f.y===z1&&(f.x===x1||f.x===x2)&&findExpansionWallAnchor(f.x,f.y,'wallOpening',secretUnlocked)?.segment.id===w.id))return false;
         return true;
       }
     }
@@ -90,7 +94,7 @@ export function isTileWalkable(
     const item = CATALOG_MAP[placed.catalogId];
     if (!item) continue;
     if (placed.catalogId === 'secret_bookshelf' && secretUnlocked) continue;
-    if (item.walkable) continue;
+    if (item.walkable||item.placementKind==='wallOpening'||item.placementKind==='wallMounted'||item.placementKind==='ceiling') continue;
     const { w, d } = getFurnitureFootprint(item, placed.rotation);
     if (tx >= placed.x && tx < placed.x + w && tz >= placed.y && tz < placed.y + d) {
       return false;
@@ -130,6 +134,13 @@ export function canPlaceFurnitureAt(
 
   const originTile = getTileAt(tx, tz, secretUnlocked);
   if (!originTile) return false;
+  if(item.placementKind==='wallOpening'||item.placementKind==='wallMounted'||item.placementKind==='surfaceWall'){
+    const kind=item.placementKind;
+    const anchor=findExpansionWallAnchor(tx,tz,kind,secretUnlocked);
+    if(!anchor)return false;
+    return !furniture.some(f=>f.id!==ignoreId&&f.x===tx&&f.y===tz&&CATALOG_MAP[f.catalogId]?.placementKind===kind&&findExpansionWallAnchor(f.x,f.y,kind,secretUnlocked)?.segment.id===anchor.segment.id);
+  }
+  if(item.placementKind==='surfaceFloor'||item.placementKind==='ceiling')return true;
 
   // All footprint tiles must exist on the sculpted floorplan, share the same elevation,
   // not overlap a staircase, and not cross walls!
@@ -253,7 +264,7 @@ export function findCampusPath(
       const nz = cur.z + dz;
       const nk = key(nx, nz);
       if (closed.has(nk)) continue;
-      if (isBlockedByWall(cur.x, cur.z, nx, nz, secretUnlocked)) continue;
+      if (isBlockedByWall(cur.x, cur.z, nx, nz, secretUnlocked, furniture)) continue;
       if (!isTileWalkable(nx, nz, furniture, secretUnlocked)) continue;
 
       const tentativeG = cur.g + 1;
@@ -334,7 +345,7 @@ export function findApproachTileForFurniture(
       for (let fx = placed.x; fx < placed.x + w; fx++) {
         for (let fz = placed.y; fz < placed.y + d; fz++) {
           if (Math.abs(x - fx) + Math.abs(z - fz) === 1) {
-            if (!isBlockedByWall(x, z, fx, fz, secretUnlocked)) {
+            if (!isBlockedByWall(x, z, fx, fz, secretUnlocked, furniture)) {
               touchesCleanly = true;
             }
           }

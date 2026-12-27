@@ -7,6 +7,7 @@ import {
 } from './textures';
 
 import { applyHabboOutlines } from './habboStyle';
+import { buildExpansionModel } from './expansionFactory';
 
 export interface FurnitureMeshHandle {
   group: THREE.Group;
@@ -89,7 +90,9 @@ function addContactShadow(group: THREE.Group, w: number, d: number, opacity = 0.
 export function createFurnitureMesh(
   catalogId: string,
   toggled = false,
-  colorVariant?: string
+  colorVariant?: string,
+  materialParts?: Record<string,string>,
+  galleryImage?: string
 ): FurnitureMeshHandle {
   const cat = CATALOG_MAP[catalogId];
   const group = new THREE.Group();
@@ -97,6 +100,17 @@ export function createFurnitureMesh(
   const w = cat?.width ?? 1;
   const d = cat?.depth ?? 1;
   const h = cat?.height ?? 1;
+
+  const expansion=buildExpansionModel(catalogId,toggled,colorVariant,materialParts,galleryImage);
+  if(expansion){
+    if(cat&&!cat.tabletop&&!cat.walkable&&!cat.placementKind)addContactShadow(expansion.group,w*.85,d*.85,.4);
+    applyHabboOutlines(expansion.group,false,34);
+    const hitH=Math.max(.22,h);
+    const wallMounted=cat?.placementKind==='wallOpening'||cat?.placementKind==='wallMounted';
+    const hitBox=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.65,w*.92),hitH,wallMounted ? 0.26 : Math.max(.65,d*.92)),new THREE.MeshBasicMaterial({visible:false}));
+    hitBox.position.set(0,hitH/2,0);hitBox.userData={kind:'furniture'};expansion.group.add(hitBox);
+    return {group:expansion.group,hitBox,animate:expansion.animate};
+  }
 
   const darkMetal = mat('#2A312F', 0.35, 0.72);
   const brushedSteel = mat('#9DA8AE', 0.28, 0.78);

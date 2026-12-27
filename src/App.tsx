@@ -28,6 +28,8 @@ import { moduleForFurniture } from './phase2/schema';
 import { objectConfig } from './phase2/store';
 import { DEFAULT_COLLECTIONS, DEFAULT_USER_PROFILE } from './data/defaults';
 import { canPlaceFurnitureAt } from './engine/campusNav';
+import { EMPTY_SURFACES, type ExpansionSurfaceId, type SurfaceFinishes } from './engine/nexus3d/expansionSurfaces';
+import { findExpansionWallAnchor } from './engine/nexus3d/expansionPlacement';
 import {
   auth,
   deleteCollectionItem,
@@ -63,6 +65,7 @@ const PREV_V3_STORAGE_KEY = 'nexus_campus_habbo_v3';
 const PREV_STORAGE_KEY = 'nexus_campus_unified_v2';
 const LEGACY_STORAGE_KEY = 'nexus_campus_local_v1';
 const AVATAR_POS_STORAGE_KEY = 'nexus_avatar_pos_v1';
+const GALLERY_IMAGES_STORAGE_KEY = 'nexus_gallery_local_v1';
 
 function loadSavedAvatarPosition(): {
   tile: { x: number; z: number };
@@ -132,6 +135,7 @@ interface UnifiedLocalSnapshot {
   favorites: string[];
   recents: string[];
   settings: AppSettings;
+  surfaceFinishes?: SurfaceFinishes;
 }
 
 function loadLocalSnapshot(): Partial<UnifiedLocalSnapshot> | null {
@@ -220,6 +224,19 @@ function NexusCampusApp() {
       return DEFAULT_CAMPUS_FURNITURE;
     }
   );
+  const [surfaceFinishes, setSurfaceFinishes] = useState<SurfaceFinishes>(() => ({
+    ...EMPTY_SURFACES,
+    ...localInit.current?.surfaceFinishes,
+  }));
+  const [surfaceScope, setSurfaceScope] = useState<'zone' | 'tile'>('zone');
+  const [restoreSurface, setRestoreSurface] = useState(false);
+  const [galleryImages, setGalleryImages] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem(GALLERY_IMAGES_STORAGE_KEY) || '{}') as Record<string, string>; }
+    catch { return {}; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(GALLERY_IMAGES_STORAGE_KEY, JSON.stringify(galleryImages)); } catch { /* local storage quota */ }
+  }, [galleryImages]);
   const [undoStack, setUndoStack] = useState<PlacedFurniture[][]>([]);
   const [redoStack, setRedoStack] = useState<PlacedFurniture[][]>([]);
 
@@ -381,6 +398,7 @@ function NexusCampusApp() {
         favorites,
         recents,
         settings,
+        surfaceFinishes,
       };
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snap));
     } catch {
@@ -394,6 +412,7 @@ function NexusCampusApp() {
     favorites,
     recents,
     settings,
+    surfaceFinishes,
   ]);
 
   // Global keyboard shortcut 'H' for Zen mode
@@ -809,7 +828,39 @@ function NexusCampusApp() {
   // Builder Placement, Move, Rotate, Color, Duplicate, Stash, Delete
   const handlePlaceFurniture = (x: number, y: number) => {
     if (!placingCatalogId) return;
+    const placingProduct = CATALOG_MAP[placingCatalogId];
     const zone = getZoneAtTile(x, y);
+    if (placingProduct?.placementKind === 'surfaceFloor' || placingProduct?.placementKind === 'surfaceWall') {
+      if (restoreSurface) {
+        setSurfaceFinishes(prev => {
+          if (placingProduct.placementKind === 'surfaceFloor') {
+            if (surfaceScope === 'zone') { const zoneFloors = { ...prev.zoneFloors }; delete zoneFloors[zone]; return { ...prev, zoneFloors }; }
+            const tileFloors = { ...prev.tileFloors }; delete tileFloors[`${x},${y}`]; return { ...prev, tileFloors };
+          }
+          const anchor = findExpansionWallAnchor(x, y, 'surfaceWall', secretVisible);
+          if (!anchor) return prev;
+          if (surfaceScope === 'zone') { const zoneWalls = { ...prev.zoneWalls }; delete zoneWalls[zone]; return { ...prev, zoneWalls }; }
+          const segmentWalls = { ...prev.segmentWalls }; delete segmentWalls[`${anchor.segment.id}:${anchor.along}`]; return { ...prev, segmentWalls };
+        });
+        showToast('Acabamento original restaurado');
+        return;
+      }
+      const finish = { id: placingCatalogId as ExpansionSurfaceId, color: placingColorVariant || placingProduct.accentColor || '#C4A276' };
+      if (placingProduct.placementKind === 'surfaceFloor') {
+        setSurfaceFinishes(prev => surfaceScope === 'zone'
+          ? { ...prev, zoneFloors: { ...prev.zoneFloors, [zone]: finish } }
+          : { ...prev, tileFloors: { ...prev.tileFloors, [`${x},${y}`]: finish } });
+      } else {
+        const anchor = findExpansionWallAnchor(x, y, 'surfaceWall', secretVisible);
+        if (!anchor) { showToast('Selecione um piso junto a uma parede livre'); return; }
+        setSurfaceFinishes(prev => surfaceScope === 'zone'
+          ? { ...prev, zoneWalls: { ...prev.zoneWalls, [zone]: finish } }
+          : { ...prev, segmentWalls: { ...prev.segmentWalls, [`${anchor.segment.id}:${anchor.along}`]: finish } });
+      }
+      soundEngine.playPlace();
+      showToast(`${placingProduct.name} aplicado`);
+      return;
+    }
 
     if (movingMeta) {
       const prevZone = getZoneAtTile(movingMeta.original.x, movingMeta.original.y);
@@ -923,6 +974,59 @@ function NexusCampusApp() {
     soundEngine.playSwitch();
   };
 
+  const handlePartSelected = (partId: string, hex: string) => {
+    if (!selectedFurniture || !/^#[\da-f]{6}$/i.test(hex)) return;
+    const z = getZoneAtTile(selectedFurniture.x, selectedFurniture.y);
+    commitFurnitureChange(campusFurniture.map(f => f.id === selectedFurniture.id
+      ? { ...f, materialParts: { ...f.materialParts, [partId]: hex } }
+      : f), [z]);
+  };
+
+  const handleGalleryImage = (file: File) => {
+    if (!selectedFurniture || selectedFurniture.catalogId !== 'NX01-29' || !file.type.startsWith('image/')) return;
+    const id = selectedFurniture.id;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#F1EEE4'; ctx.fillRect(0, 0, 320, 320);
+        const scale = Math.min(320 / image.width, 320 / image.height);
+        ctx.drawImage(image, (320 - image.width * scale) / 2, (320 - image.height * scale) / 2, image.width * scale, image.height * scale);
+        setGalleryImages(prev => ({ ...prev, [id]: canvas.toDataURL('image/jpeg', 0.8) }));
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const updateSelectedPartValue = (partId: string, value: string) => {
+    if (!selectedFurniture) return;
+    const z = getZoneAtTile(selectedFurniture.x, selectedFurniture.y);
+    commitFurnitureChange(campusFurniture.map(f => f.id === selectedFurniture.id
+      ? { ...f, materialParts: { ...f.materialParts, [partId]: value } }
+      : f), [z], false);
+  };
+
+  const handleCycleMode = () => {
+    const mode = selectedFurniture?.materialParts?.mode || 'off';
+    updateSelectedPartValue('mode', mode === 'off' ? 'wash' : mode === 'wash' ? 'cure' : 'off');
+  };
+
+  const handleFootrestMove = (dx: number, dz: number) => {
+    if (!selectedFurniture) return;
+    const x = Math.max(-1.5, Math.min(1.5, Number(selectedFurniture.materialParts?.footrestX || 0) + dx));
+    const z = Math.max(-1.5, Math.min(1.5, Number(selectedFurniture.materialParts?.footrestZ || 0) + dz));
+    const zone = getZoneAtTile(selectedFurniture.x, selectedFurniture.y);
+    commitFurnitureChange(campusFurniture.map(f => f.id === selectedFurniture.id
+      ? { ...f, materialParts: { ...f.materialParts, footrestX: String(x), footrestZ: String(z) } }
+      : f), [zone], false);
+  };
+
   const handleDuplicateSelected = () => {
     if (!selectedFurniture) return;
     // Try placing adjacent tile first; otherwise enter placement mode with same item
@@ -991,6 +1095,7 @@ function NexusCampusApp() {
     setPlacingFromInventory(false);
     setSelectedEntity(null);
     commitFurnitureChange(DEFAULT_CAMPUS_FURNITURE);
+    setSurfaceFinishes(EMPTY_SURFACES);
     soundEngine.playPlace();
     showToast('Planta do campus restaurada ao projeto original');
   };
@@ -1097,6 +1202,8 @@ function NexusCampusApp() {
       {/* Full-Viewport 3D Architectural Orthographic World */}
       <Nexus3DViewport
         furniture={campusFurniture}
+        galleryImages={galleryImages}
+        surfaceFinishes={surfaceFinishes}
         playerConfig={profile.avatarConfig}
         playerName={profile.avatarName}
         initialPlayerTile={savedPosInit.current.tile}
@@ -1201,6 +1308,11 @@ function NexusCampusApp() {
           onRotate={handleRotateSelected}
           onDuplicate={handleDuplicateSelected}
           onColorChange={handleColorSelected}
+          onPartChange={handlePartSelected}
+          onGalleryImage={handleGalleryImage}
+          onCycleMode={handleCycleMode}
+          onLightIntensity={value => updateSelectedPartValue('intensity', value)}
+          onFootrestMove={handleFootrestMove}
           onStashToInventory={handleStashSelected}
           onDelete={handleDeleteSelected}
           onClose={() => setSelectedEntity(null)}
@@ -1216,6 +1328,10 @@ function NexusCampusApp() {
           placingCatalogId={placingCatalogId}
           placingRotation={placingRotation}
           placingColorVariant={placingColorVariant}
+          surfaceScope={surfaceScope}
+          onSurfaceScopeChange={setSurfaceScope}
+          onRestoreSurface={() => setRestoreSurface(s => !s)}
+          restoringSurface={restoreSurface}
           secretUnlocked={secretVisible}
           favorites={favorites}
           recents={recents}
@@ -1228,6 +1344,7 @@ function NexusCampusApp() {
             }
             setSelectedEntity(null);
             setPlacingCatalogId(id);
+            setRestoreSurface(false);
             setPlacingRotation(0);
             setPlacingFromInventory(Boolean(fromInventory));
           }}

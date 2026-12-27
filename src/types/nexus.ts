@@ -121,6 +121,10 @@ export interface FurnitureCatalogItem {
   secretOnly?: boolean;
   /** Available color/material finish presets for this furniture item. */
   variants?: string[];
+  /** Expansion collection without changing the existing category filters. */
+  expansionCollection?: 'Architecture' | 'Surfaces' | 'Lab' | 'Botanical' | 'Signature';
+  placementKind?: 'wallOpening' | 'wallMounted' | 'ceiling' | 'surfaceFloor' | 'surfaceWall';
+  materialSlots?: Array<{ id: string; label: string; options: string[] }>;
 }
 
 export interface PlacedFurniture {
@@ -133,6 +137,7 @@ export interface PlacedFurniture {
   label?: string;
   toggled?: boolean;
   colorVariant?: string;
+  materialParts?: Record<string, string>;
 }
 
 export type FloorStyle =

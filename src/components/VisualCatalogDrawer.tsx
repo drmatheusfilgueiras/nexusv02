@@ -19,7 +19,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATALOG_MAP,
   COLOR_SWATCHES,
@@ -54,6 +54,10 @@ interface VisualCatalogDrawerProps {
   placingCatalogId: string | null;
   placingRotation: Direction;
   placingColorVariant: string;
+  surfaceScope: 'zone' | 'tile';
+  onSurfaceScopeChange: (scope: 'zone' | 'tile') => void;
+  onRestoreSurface: () => void;
+  restoringSurface: boolean;
   secretUnlocked: boolean;
   favorites: string[];
   recents: string[];
@@ -79,35 +83,34 @@ function FurnitureThumb3D({
   colorVariant?: string;
 }) {
   const [src, setSrc] = useState<string>('');
+  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
-    const raf = window.requestAnimationFrame(() => {
-      if (!active) return;
-      const url = renderFurnitureThumbnail(catalogId, colorVariant || undefined);
-      if (active && url) setSrc(url);
-    });
+    setSrc('');
+    const host = hostRef.current;
+    let raf = 0;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      raf = window.requestAnimationFrame(() => {
+        if (!active) return;
+        const url = renderFurnitureThumbnail(catalogId, colorVariant || undefined);
+        if (active && url) setSrc(url);
+      });
+    }, { rootMargin: '160px' });
+    if (host) observer.observe(host);
     return () => {
       active = false;
+      observer.disconnect();
       window.cancelAnimationFrame(raf);
     };
   }, [catalogId, colorVariant]);
 
-  if (!src) {
-    return (
-      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#161B19]">
-        <Box className="h-5 w-5 text-[#F4F1EA]/20" />
-      </div>
-    );
-  }
-
   return (
-    <img
-      src={src}
-      alt=""
-      draggable={false}
-      className="h-16 w-16 object-contain select-none"
-    />
+    <div ref={hostRef} className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#161B19]">
+      {src ? <img src={src} alt="" draggable={false} className="h-16 w-16 object-contain select-none" /> : <Box className="h-5 w-5 text-[#F4F1EA]/20" />}
+    </div>
   );
 }
 
@@ -118,6 +121,10 @@ export function VisualCatalogDrawer({
   placingCatalogId,
   placingRotation,
   placingColorVariant,
+  surfaceScope,
+  onSurfaceScopeChange,
+  onRestoreSurface,
+  restoringSurface,
   secretUnlocked,
   favorites,
   recents,
@@ -135,6 +142,7 @@ export function VisualCatalogDrawer({
   onClose,
 }: VisualCatalogDrawerProps) {
   const [activeCategory, setActiveCategory] = useState<FurnitureCategory | 'all'>('all');
+  const [activeCollection, setActiveCollection] = useState<'all' | NonNullable<FurnitureCatalogItem['expansionCollection']>>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -154,6 +162,7 @@ export function VisualCatalogDrawer({
       source = FURNITURE_CATALOG.filter((item) => {
         if (item.secretOnly && !secretUnlocked) return false;
         if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+        if (activeCollection !== 'all' && item.expansionCollection !== activeCollection) return false;
         return true;
       });
     } else if (activeTab === 'favorites') {
@@ -179,6 +188,7 @@ export function VisualCatalogDrawer({
     );
   }, [
     activeCategory,
+    activeCollection,
     activeTab,
     favorites,
     inventoryCounts,
@@ -296,6 +306,12 @@ export function VisualCatalogDrawer({
           </div>
 
           {/* Color / Finish Swatches */}
+          {(placingItem.placementKind === 'surfaceFloor' || placingItem.placementKind === 'surfaceWall') && (
+            <div className="mt-2 flex items-center gap-1 text-[10px]">
+              {(['zone', 'tile'] as const).map(scope => <button key={scope} type="button" onClick={() => onSurfaceScopeChange(scope)} className={`rounded px-2 py-1 ${surfaceScope === scope ? 'bg-[#6B8074] text-white' : 'bg-[#141918] text-[#F4F1EA]/70'}`}>{scope === 'zone' ? 'Ambiente inteiro' : 'Peça / trecho'}</button>)}
+              <button type="button" onClick={onRestoreSurface} className={`rounded px-2 py-1 ${restoringSurface ? 'bg-[#D99B52] text-[#1E2422]' : 'bg-[#141918] text-[#F4F1EA]/70'}`}>{restoringSurface ? 'Restaurando…' : 'Restaurar'}</button>
+            </div>
+          )}
           <div className="mt-2 flex items-center gap-1.5">
             <span className="text-[10px] text-[#F4F1EA]/55">Acabamento:</span>
             <div className="flex items-center gap-1">
@@ -321,6 +337,7 @@ export function VisualCatalogDrawer({
                 );
               })}
             </div>
+            {placingItem.id === 'NX01-12' && <input type="color" aria-label="Escolher cor da pintura" value={/^#[\da-f]{6}$/i.test(placingColorVariant) ? placingColorVariant : placingItem.accentColor} onChange={e => onChangePlacingColor(e.target.value)} className="h-6 w-7 cursor-pointer border-0 bg-transparent" />}
           </div>
         </div>
       )}
@@ -349,7 +366,7 @@ export function VisualCatalogDrawer({
 
         {/* 9 Category Icon Strip (only in Catalog tab) */}
         {activeTab === 'catalog' && (
-          <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5">
+          <><div className="mt-2 flex gap-1 overflow-x-auto pb-0.5">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
@@ -382,6 +399,9 @@ export function VisualCatalogDrawer({
               );
             })}
           </div>
+          <div className="mt-1.5 flex gap-1 overflow-x-auto pb-0.5">
+            {(['all','Architecture','Surfaces','Lab','Botanical','Signature'] as const).map(collection => <button key={collection} type="button" onClick={() => setActiveCollection(collection)} className={`shrink-0 rounded-lg px-2 py-1 text-[10px] ${activeCollection === collection ? 'bg-[#D99B52] text-[#1E2422]' : 'bg-[#232A27] text-[#F4F1EA]/70'}`}>{collection === 'all' ? 'Todas coleções' : collection}</button>)}
+          </div></>
         )}
       </div>
 
@@ -461,6 +481,7 @@ export function VisualCatalogDrawer({
                     <p className="mt-2 line-clamp-1 w-full text-[11px] font-semibold text-[#F4F1EA]">
                       {item.name}
                     </p>
+                    {item.expansionCollection && <p className="font-mono text-[9px] text-[#D99B52]">{item.id}</p>}
                     <p className="mt-0.5 text-[10px] text-[#F4F1EA]/45">
                       {item.width}×{item.depth}
                       {item.sittable

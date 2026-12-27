@@ -3,6 +3,7 @@ import type {
   FurnitureCatalogItem,
   FurnitureCategory,
 } from '../types/nexus';
+import { EXPANSION_CATALOG } from './expansionCatalog';
 
 export const FURNITURE_CATEGORIES: Array<{ id: FurnitureCategory; label: string }> = [
   { id: 'assentos', label: 'Assentos' },
@@ -724,6 +725,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     description: 'Coluna minimalista para destacar peças, protótipos ou vasos.',
     accentColor: '#D8D2C5',
   },
+  ...EXPANSION_CATALOG,
 ];
 
 export const CATALOG_MAP: Record<string, FurnitureCatalogItem> =
